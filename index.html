@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Across WA – Plan your child’s hospital trip</title>
+  <meta name="description" content="Find a ride, a place to stay, and someone to call before your child’s hospital or clinic visit in Washington.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=2026-12-12">
+</head>
+<body data-view="home">
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#home" class="brand">
+        <svg class="brand-mark" width="40" height="22" viewBox="0 0 40 22" aria-hidden="true"><path d="M1 21 14 4l6 7 4-5 15 15Z" fill="currentColor"/><path d="M14 4l3.6 4.6-2.1-1.1-1.5 2-1.5-2-2 1.4Z" fill="#13294B"/></svg>
+        Across WA
+      </a>
+      <a href="#home" class="home-link" id="homeLink">Home</a>
+      <a href="#plan" class="plan-link" id="planLink">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3.5" width="14" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 7.5h14M6 1.8v3.4M12 1.8v3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        My Trip Plan <span class="count" id="planCount" hidden></span>
+      </a>
+    </div>
+  </header>
+
+  <div class="app">
+    <main id="main" tabindex="-1">
+      <!-- 1 · Home -->
+      <section id="view-home" class="view home-hero" aria-labelledby="homeTitle">
+        <div class="hero-panel">
+          <div class="hero-content">
+            <div class="intro">
+              <h1 id="homeTitle">Plan your child’s hospital trip</h1>
+              <p class="lede">Find rides, places to stay, and family support near your child’s appointment.</p>
+            </div>
+            <a class="btn primary choose-city" id="chooseCity" href="#locationsTitle">Choose a city <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+
+        <figure class="hero-media">
+          <img src="images/seattle-ferry-1600.jpg"
+               srcset="images/seattle-ferry-900.jpg 900w, images/seattle-ferry-1600.jpg 1600w"
+               sizes="(min-width: 1200px) 56vw, 100vw"
+               width="1600" height="900"
+               alt="A green-and-white car ferry crossing Elliott Bay, with the Seattle skyline and Space Needle behind it.">
+          <button type="button" class="media-toggle" id="ferryToggle" aria-pressed="false">
+            <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9M10 2.5v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.2v9.6L11.6 7Z" fill="currentColor"/></svg>
+            <span class="tlabel">Pause motion</span>
+          </button>
+        </figure>
+
+        <section class="locations" aria-labelledby="locationsTitle">
+          <div class="locations-head">
+            <div>
+              <h2 id="locationsTitle" tabindex="-1">Choose a city</h2>
+              <p class="locations-sub">Pick where your child’s appointment is. You’ll see rides, places to stay, and help before and during the visit.</p>
+            </div>
+            <button type="button" class="strip-toggle" id="stripToggle" aria-pressed="false" aria-controls="locStrip" hidden>
+              <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9M10 2.5v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+              <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.2v9.6L11.6 7Z" fill="currentColor"/></svg>
+              <span class="tlabel">Pause</span>
+            </button>
+          </div>
+          <div class="strip" id="locStrip">
+            <ul class="strip-track" id="locTrack" role="list"></ul>
+          </div>
+        </section>
+
+        <p class="home-note">Every resource is checked against an official hospital, lodging-provider, transit, or state source, with the date shown on each card.</p>
+      </section>
+
+      <!-- 2a · Seattle, step by step: Ride → Stay → Visit -->
+      <section id="view-flow" class="view flow" aria-labelledby="flowTitle" hidden>
+        <div class="flow-shell">
+          <div class="flow-art"><img id="flowArt" src="images/wa-side.svg" alt="" width="200" height="400"></div>
+          <div class="flow-body">
+            <div class="flow-top">
+              <p class="dest-chip">
+                <svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><rect x="1" y="6" width="28" height="19" rx="3" fill="#CFE3F7"/><rect x="9" y="1" width="12" height="24" rx="2" fill="#13294B"/><path d="M15 5v7M11.5 8.5h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M4 11h3M4 16h3M23 11h3M23 16h3" stroke="#13294B" stroke-width="2" stroke-linecap="round"/><rect x="13" y="18" width="4" height="7" fill="#fff"/></svg>
+                <span><small>Destination</small><strong id="flowDest">Seattle Children’s Hospital</strong></span>
+              </p>
+              <ol class="stepper" id="flowSteps" aria-label="Trip steps"></ol>
+            </div>
+            <h1 id="flowTitle" tabindex="-1"></h1>
+            <div id="flowContent" class="flow-content"></div>
+            <div class="flow-foot" id="flowFoot"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · One city's help -->
+      <section id="view-options" class="view city-page" aria-labelledby="optionsTitle" hidden>
+        <header class="city-head">
+          <nav class="city-switch" id="citySwitch" aria-label="Change city"></nav>
+          <p class="eyebrow" id="optionsEyebrow"></p>
+          <h1 id="optionsTitle">Your options</h1>
+          <nav class="jump" id="jumpLinks" aria-label="On this page"></nav>
+        </header>
+        <div class="split split-options">
+          <div class="col-side">
+            <div class="loc-card" id="locCard"></div>
+            <a href="#plan" class="btn primary block desktop-only" id="sidePlanLink">View my trip plan</a>
+          </div>
+          <div class="col-main">
+            <div id="optionsList"></div>
+            <p class="fine">Information was checked on the date shown on each card. Prices, routes and rules can change, so always call to confirm.</p>
+            <a href="#plan" class="btn primary block mobile-only" id="mainPlanLink">View my trip plan</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 · My Trip Plan -->
+      <section id="view-plan" class="view split split-plan" aria-labelledby="planTitle" hidden>
+        <div class="plan-head"><h1 id="planTitle">My Trip Plan</h1><nav class="city-switch" id="planSwitch" aria-label="My saved plans" hidden></nav></div>
+        <div class="col-main" id="planMain"></div>
+        <aside class="col-side" id="planSide" aria-label="Before I go"></aside>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="data.js?v=2026-12-12"></script>
+  <script src="app.js?v=2026-12-12"></script>
+</body>
+</html>

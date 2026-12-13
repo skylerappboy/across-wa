@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true">
+<rect width="240" height="150" rx="12" fill="#E8F7F0"/>
+<ellipse cx="120" cy="132" rx="96" ry="8" fill="#BFE8D6"/>
+<!-- lamp -->
+<rect x="161" y="56" width="3" height="72" fill="#13294B"/><ellipse cx="162.5" cy="129" rx="12" ry="3" fill="#13294B"/>
+<path d="M148 56h29l-7-26h-15Z" fill="#F4D06F"/>
+<!-- plant -->
+<path d="M196 128h20l-3-18h-14Z" fill="#E0905A"/>
+<path d="M206 110c-10-14-14-26-6-32 4 10 6 20 6 32Zm0 0c4-16 10-26 18-26-2 12-8 20-18 26Zm0 0c-8-8-18-10-24-4 8 4 16 6 24 4Z" fill="#3E9E7E"/>
+<!-- armchair -->
+<path d="M48 70c0-14 8-22 22-22h40c14 0 22 8 22 22v26H48Z" fill="#5B8DC9"/>
+<rect x="38" y="84" width="22" height="36" rx="9" fill="#3B6FB0"/><rect x="120" y="84" width="22" height="36" rx="9" fill="#3B6FB0"/>
+<rect x="54" y="92" width="72" height="22" rx="6" fill="#6E9ED6"/>
+<path d="M46 120l-4 12M134 120l4 12" stroke="#13294B" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" role="img" aria-labelledby="t"><title id="t">Illustration: an empty bench under a tree in a quiet garden</title>
+<rect width="240" height="150" fill="#E2EFFB"/>
+<circle cx="196" cy="34" r="16" fill="#FFF3C9"/>
+<path d="M0 112c40-14 80-16 120-8s80 6 120-6v52H0z" fill="#BFE8D6"/>
+<path d="M0 128c50-10 110-10 240-2v24H0z" fill="#8FD3B6"/>
+<rect x="58" y="60" width="9" height="58" rx="3" fill="#6B5A4A"/>
+<circle cx="62" cy="50" r="30" fill="#3E9E7E"/><circle cx="42" cy="62" r="20" fill="#2F8A6C"/><circle cx="84" cy="62" r="19" fill="#4BB08E"/>
+<rect x="104" y="98" width="72" height="7" rx="3" fill="#13294B"/>
+<rect x="104" y="86" width="72" height="6" rx="3" fill="#13294B"/>
+<rect x="110" y="104" width="5" height="16" rx="2" fill="#13294B"/><rect x="165" y="104" width="5" height="16" rx="2" fill="#13294B"/>
+<g fill="#F6B8C8"><circle cx="196" cy="118" r="4"/><circle cx="206" cy="122" r="4"/><circle cx="188" cy="124" r="4"/></g>
+<g fill="#FFFFFF"><circle cx="30" cy="128" r="3"/><circle cx="40" cy="132" r="3"/></g>
+<path d="M196 122v14M206 126v10M188 128v8" stroke="#2F8A6C" stroke-width="2"/>
+</svg>

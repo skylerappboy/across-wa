@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" role="img" aria-labelledby="t"><title id="t">Illustration: an art kit with crayons, paints and paper, ready to bring to a child’s room</title>
+<rect width="240" height="150" fill="#E2EFFB"/>
+<rect x="30" y="34" width="108" height="80" rx="6" fill="#FFFFFF" stroke="#C7D9EE" stroke-width="2" transform="rotate(-6 84 74)"/>
+<path d="M48 88c12-20 26-24 38-10s22 10 32-6" fill="none" stroke="#3E9E7E" stroke-width="4" stroke-linecap="round" transform="rotate(-6 84 74)"/>
+<circle cx="112" cy="54" r="9" fill="#FFD66B" transform="rotate(-6 84 74)"/>
+<rect x="128" y="70" width="92" height="52" rx="8" fill="#13294B"/>
+<rect x="128" y="70" width="92" height="12" rx="6" fill="#1F3D6B"/>
+<g transform="translate(140 52)">
+<rect x="0" y="0" width="9" height="34" rx="2" fill="#F28B82"/><path d="M0 0l4.5-8L9 0z" fill="#F28B82"/>
+<rect x="14" y="4" width="9" height="30" rx="2" fill="#FFD66B"/><path d="M14 4l4.5-8L23 4z" fill="#FFD66B"/>
+<rect x="28" y="0" width="9" height="34" rx="2" fill="#8FD3B6"/><path d="M28 0l4.5-8L37 0z" fill="#8FD3B6"/>
+<rect x="42" y="6" width="9" height="28" rx="2" fill="#A9D3F5"/><path d="M42 6l4.5-8L51 6z" fill="#A9D3F5"/>
+<rect x="56" y="2" width="9" height="32" rx="2" fill="#C9A7F5"/><path d="M56 2l4.5-8L65 2z" fill="#C9A7F5"/>
+</g>
+<g transform="translate(40 120)"><rect width="64" height="16" rx="8" fill="#FFFFFF" stroke="#C7D9EE" stroke-width="2"/><circle cx="12" cy="8" r="4" fill="#F28B82"/><circle cx="26" cy="8" r="4" fill="#FFD66B"/><circle cx="40" cy="8" r="4" fill="#3E9E7E"/><circle cx="54" cy="8" r="4" fill="#3B6FB0"/></g>
+</svg>

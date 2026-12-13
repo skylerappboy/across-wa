@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCEBF8"/><stop offset="1" stop-color="#F1F7FC"/></linearGradient></defs>
+<rect width="200" height="400" fill="url(#sky)"/>
+<circle cx="150" cy="90" r="16" fill="#F4D06F" opacity=".9"/>
+<!-- mountains -->
+<path d="M-10 250 60 150l22 24 18-16 60 92Z" fill="#A9C7E6"/>
+<path d="M60 150l-14 20 8-3 7 9 8-10 13 7Z" fill="#FFFFFF"/>
+<path d="M90 260 150 182l60 78Z" fill="#8DB4DC"/>
+<path d="M150 182l-12 15 7-2 5 6 6-7 9 4Z" fill="#FFFFFF"/>
+<!-- hospital building -->
+<g transform="translate(0,-24)">
+<rect x="60" y="214" width="80" height="88" rx="3" fill="#FFFFFF" stroke="#13294B" stroke-width="3"/>
+<rect x="88" y="196" width="24" height="24" rx="3" fill="#13294B"/>
+<path d="M100 201v14M93 208h14" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+<g fill="#CFE3F7" stroke="#5B8DC9" stroke-width="1.2">
+<rect x="70" y="228" width="14" height="12"/><rect x="93" y="228" width="14" height="12"/><rect x="116" y="228" width="14" height="12"/>
+<rect x="70" y="250" width="14" height="12"/><rect x="93" y="250" width="14" height="12"/><rect x="116" y="250" width="14" height="12"/>
+</g>
+<rect x="90" y="274" width="20" height="28" fill="#5B8DC9"/>
+<path d="M84 272h32" stroke="#13294B" stroke-width="3" stroke-linecap="round"/>
+</g>
+<!-- hills and trees -->
+<path d="M0 300c40-26 90-30 200-6v106H0Z" fill="#7FC29B"/>
+<path d="M0 330c60-24 120-22 200-4v74H0Z" fill="#3E9E7E"/>
+<g fill="#1F6B52">
+<path d="M18 270l14 34h-8l12 26h-10l12 26H-8l12-26H-6l12-26h-8Z"/>
+<path d="M42 292l11 28h-6l9 20h-8l9 22H16l9-22h-8l9-20h-6Z"/>
+<path d="M176 286l12 30h-7l10 22h-8l10 24h-34l10-24h-8l10-22h-7Z"/>
+<path d="M154 300l9 24h-5l7 17h-6l7 19h-24l7-19h-6l7-17h-5Z"/>
+</g>
+<path d="M0 372c70-14 130-14 200 0v28H0Z" fill="#2F7F63"/>
+</svg>

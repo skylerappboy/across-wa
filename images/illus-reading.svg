@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" role="img" aria-labelledby="t"><title id="t">Illustration: a cozy reading corner with a lamp, a floor cushion and a stack of picture books</title>
+<rect width="240" height="150" fill="#E2EFFB"/>
+<rect x="0" y="118" width="240" height="32" fill="#CFE3F6"/>
+<rect x="150" y="24" width="64" height="94" rx="4" fill="#FFFFFF" stroke="#C7D9EE" stroke-width="2"/>
+<rect x="150" y="56" width="64" height="4" fill="#C7D9EE"/><rect x="150" y="88" width="64" height="4" fill="#C7D9EE"/>
+<g><rect x="158" y="34" width="8" height="22" fill="#3E9E7E"/><rect x="168" y="30" width="7" height="26" fill="#F28B82"/><rect x="177" y="36" width="9" height="20" fill="#FFD66B"/><rect x="188" y="32" width="7" height="24" fill="#3B6FB0"/>
+<rect x="158" y="66" width="10" height="22" fill="#A9D3F5"/><rect x="170" y="70" width="8" height="18" fill="#8FD3B6"/><rect x="180" y="64" width="7" height="24" fill="#13294B"/></g>
+<path d="M60 30h24l-6 18H66z" fill="#FFD66B"/><rect x="71" y="48" width="3" height="62" fill="#13294B"/><rect x="58" y="108" width="28" height="5" rx="2" fill="#13294B"/>
+<ellipse cx="112" cy="116" rx="40" ry="12" fill="#3E9E7E"/><ellipse cx="112" cy="110" rx="36" ry="10" fill="#4BB08E"/>
+<g transform="translate(96 82)"><rect width="34" height="8" rx="2" fill="#F28B82"/><rect x="3" y="-8" width="30" height="8" rx="2" fill="#3B6FB0"/><rect x="-1" y="-16" width="32" height="8" rx="2" fill="#FFD66B"/></g>
+<path d="M98 68c6-4 14-4 18 0 4-4 12-4 18 0v8c-6-4-14-4-18 0-4-4-12-4-18 0z" fill="#FFFFFF" stroke="#13294B" stroke-width="1.5"/>
+</svg>
