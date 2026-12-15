@@ -9,13 +9,16 @@
   const OLD_KEY = "acrossWA.trip.v1";
   let state = load();
 
+  // `general` (added Dec. 14) holds resources saved from the directory without choosing a hospital.
+  // Older saved plans don't have it; they load unchanged and get an empty list.
   function load() {
-    const fresh = { current: "", county: "", plans: {} };
+    const fresh = { current: "", county: "", plans: {}, general: [] };
     try {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) {
         const s = Object.assign(fresh, JSON.parse(raw));
         if (!s.plans || typeof s.plans !== "object") s.plans = {};
+        if (!Array.isArray(s.general)) s.general = [];
         return s;
       }
       const old = JSON.parse(localStorage.getItem(OLD_KEY) || "null");
@@ -43,6 +46,25 @@
     const p = state.plans[id];
     p.saved = p.saved || []; p.checks = p.checks || {};
     return p;
+  }
+  // Everything saved for a trip: the directory list plus that city's trip plan (no duplicates).
+  // With no city, just the directory list.
+  function savedIds(city) {
+    const out = state.general.slice();
+    if (city && state.plans[city]) for (const id of state.plans[city].saved || []) if (!out.includes(id)) out.push(id);
+    return out.filter((id) => RESOURCES.some((r) => r.id === id));
+  }
+  // Save adds to the city's trip plan (from the planner) or the directory list (city = null).
+  // Remove takes it out of both, so one tap always matches what the button showed.
+  function setSaved(id, on, city) {
+    if (on) {
+      const list = city ? planFor(city).saved : state.general;
+      if (!list.includes(id)) list.push(id);
+    } else {
+      state.general = state.general.filter((x) => x !== id);
+      if (city && state.plans[city]) state.plans[city].saved = (state.plans[city].saved || []).filter((x) => x !== id);
+    }
+    save();
   }
   const savedCount = (id) => (state.plans[id] && state.plans[id].saved ? state.plans[id].saved.length : 0);
   const hasPlan = (id) => !!state.plans[id] && (savedCount(id) > 0 || Object.values(state.plans[id].checks || {}).some(Boolean) || Object.values(state.plans[id].flow || {}).some(Boolean));
@@ -98,19 +120,13 @@
   }
 
   function updatePlanCount() {
-    const n = state.current ? savedCount(state.current) : 0;
+    const n = savedIds(state.current).length;
     const c = $("#planCount");
     c.hidden = n === 0;
     c.textContent = n;
     const l = loc(state.current);
     $("#planLink").href = l ? "#plan/" + l.id : "#plan";
-    $("#planLink").setAttribute("aria-label", l ? `My Trip Plan for ${l.city}${n ? `, ${n} saved` : ""}` : "My Trip Plan");
-  }
-
-  // Smooth scroll unless the parent asked for reduced motion; then move focus to the heading.
-  function jumpTo(target, focusEl) {
-    target.scrollIntoView({ behavior: mqReduce.matches ? "auto" : "smooth", block: "start" });
-    (focusEl || target).focus({ preventScroll: true });
+    $("#planLink").setAttribute("aria-label", "My Trip Plan" + (l ? " for " + l.city : "") + (n ? ", " + n + " saved" : ""));
   }
 
   // ---------- city cards ("Choose a city" strip) ----------
@@ -123,13 +139,13 @@
     const n = savedCount(l.id);
     const attrs = { type: "button", class: "city-card", "data-loc": l.id };
     if (clone) attrs.tabindex = "-1";
-    else attrs["aria-label"] = l.city + ": " + l.name + ". " + h.text + "." + (n ? " Your plan here has " + n + " saved." : "") + " See local help.";
+    else attrs["aria-label"] = l.city + ": " + l.name + ". " + h.text + "." + (n ? " Your trip plan here has " + n + " saved." : "") + " Plan a trip.";
     return el("li", clone ? { "aria-hidden": "true", class: "clone" } : {},
       el("button", Object.assign(attrs, { onclick: () => openCity(l.id) }),
         el("span", { class: "city", text: l.city }),
         el("span", { class: "place", text: l.name }),
         el("span", { class: "example" }, el("span", { class: "dot", "aria-hidden": "true" }), h.text),
-        el("span", { class: "go", "aria-hidden": "true" }, "See local help →", n ? el("span", { class: "saved-tag", text: "✓ " + n + " saved" }) : null)
+        el("span", { class: "go", "aria-hidden": "true" }, "Plan a trip →", n ? el("span", { class: "saved-tag", text: "✓ " + n + " saved" }) : null)
       ));
   }
 
@@ -259,9 +275,7 @@
   if (canAnimate) document.documentElement.classList.add("anim");
   // The city cards are the main way to choose a location, so they never wait on a fade.
 
-  // ---------- one city's page ----------
-  const typeWord = (l) => (l ? l.type : "hospital");
-
+  // ---------- shared pieces ----------
   function citySwitch(node, current, hrefFor, ids) {
     node.replaceChildren(
       el("span", { class: "switch-label", text: node.id === "planSwitch" ? "My plans:" : "Change city:" }),
@@ -273,155 +287,6 @@
       }));
   }
 
-  function renderOptions() {
-    const l = loc(state.current);
-    citySwitch($("#citySwitch"), l.id, (id) => "#trip/" + id + "/ride", LOCATIONS.map((x) => x.id));
-    $("#optionsEyebrow").textContent = l.city + " · Appointment " + (l.type === "clinic" ? "clinic" : "hospital");
-    $("#optionsTitle").textContent = l.name;
-    renderLocCard($("#locCard"), l, false);
-    ["#sidePlanLink", "#mainPlanLink"].forEach((s) => { $(s).href = "#plan/" + l.id; $(s).textContent = "View my " + l.city + " trip plan"; });
-
-    const list = $("#optionsList");
-    list.replaceChildren();
-    const sections = [];
-    const here = (cat) => RESOURCES.filter((r) => r.category === cat && r.locations.includes(l.id));
-
-    // Rides: grouped by the part of the trip they help with.
-    const rides = here("travel");
-    if (rides.length) {
-      const sec = el("section", { class: "page-section", id: "sec-rides", "aria-labelledby": "ridesTitle" },
-        el("h2", { class: "section-title", id: "ridesTitle", tabindex: "-1", text: "Rides" }),
-        el("p", { class: "section-hint", text: "Find the part of the trip you need help with. Saving a ride to your plan is optional." }));
-      const groups = [
-        ["to", "Getting to my appointment", rides.some((r) => /free ride/i.test(r.name)) ? "From home, or from where you arrive in Seattle, to the " + typeWord(l) + "." : "From home to the " + typeWord(l) + " and back."],
-        ["near", "Getting around near the " + typeWord(l), "Local buses and shuttles near " + l.name + "."],
-      ];
-      for (const [trip, title, hint] of groups) {
-        const items = rides.filter((r) => (r.trip || "near") === trip);
-        if (!items.length) continue;
-        sec.append(el("div", { class: "ride-group ride-" + trip },
-          el("h3", { class: "group-title", text: title }),
-          el("p", { class: "section-hint", text: hint }),
-          el("div", { class: "cards" }, items.map((r) => resourceCard(r, "h4")))));
-      }
-      list.append(sec);
-      sections.push(["sec-rides", "ridesTitle", "Rides"]);
-    }
-
-    const stays = here("stay");
-    if (stays.length) {
-      list.append(el("section", { class: "page-section", id: "sec-stay", "aria-labelledby": "stayTitle" },
-        el("h2", { class: "section-title", id: "stayTitle", tabindex: "-1", text: "Places to stay" }),
-        el("p", { class: "section-hint", text: "Lodging that serves families visiting this " + typeWord(l) + "." }),
-        el("div", { class: "cards" }, stays.map((r) => resourceCard(r, "h3")))));
-      sections.push(["sec-stay", "stayTitle", "Places to stay"]);
-    }
-
-    const visit = visitSection(l);
-    if (visit) { list.append(visit); sections.push(["sec-visit", "visitTitle", "Before and during your visit"]); }
-
-    $("#jumpLinks").replaceChildren(el("span", { class: "switch-label", text: "Jump to:" }),
-      ...sections.map(([id, headId, label]) => el("a", { href: "#" + id, class: "jump-link",
-        onclick: (e) => { e.preventDefault(); jumpTo($("#" + id), $("#" + headId)); } }, label)));
-  }
-
-  // "Before and during your visit": optional; only verified resources.
-  const VISIT_KINDS = [
-    ["quiet", "Take a quiet break", "images/illus-garden.svg", "Illustration: an empty bench under a tree in a quiet garden"],
-    ["child", "Something for your child", "images/illus-art-kit.svg", "Illustration: an art kit with crayons, paints and paper, ready to bring to a child’s room"],
-  ];
-  function visitSection(l) {
-    const all = RESOURCES.filter((r) => r.category === "visit" && r.locations.includes(l.id));
-    if (!all.length) return null;
-    const sec = el("section", { class: "page-section visit-section reveal", id: "sec-visit", "aria-labelledby": "visitTitle" },
-      el("div", { class: "visit-head" },
-        el("h2", { class: "section-title", id: "visitTitle", tabindex: "-1" }, "Before and during your visit ", el("span", { class: "optional", text: "Optional" })),
-        el("p", { class: "section-hint", text: "Help to get your child ready, and for the hours you spend at the " + typeWord(l) + ". Checked with official " + (l.type === "clinic" ? "clinic" : "hospital") + " and provider pages." })
-      ));
-    for (const [kind, title, img, alt] of VISIT_KINDS) {
-      const items = all.filter((r) => r.kind === kind);
-      if (!items.length) continue;
-      const online = items.every((r) => r.place === "online");
-      const pic = online ? ["images/illus-reading.svg", "Illustration: a cozy reading corner with a lamp, a floor cushion and a stack of picture books"] : [img, alt];
-      sec.append(el("div", { class: "visit-group visit-" + kind },
-        el("div", { class: "visit-banner" },
-          el("img", { src: pic[0], alt: pic[1], width: "240", height: "150", loading: "lazy" }),
-          el("h3", { class: "visit-title", text: title })),
-        el("div", { class: "cards" }, items.map((r) => resourceCard(r, "h4")))));
-    }
-    reveal(sec, "visit-" + l.id);
-    return sec;
-  }
-
-  function placeLabel(r) {
-    const l = loc(state.current);
-    if (r.place === "inside") return "Inside the " + typeWord(l);
-    if (r.place === "outside") return "Leave the building";
-    if (r.place === "online") return "Online, before your visit";
-    return null;
-  }
-
-  // The appointment card. The phone number is plain text so it shows on screen and in print.
-  function renderLocCard(node, l, onPlan) {
-    node.replaceChildren(...[
-      el("span", { class: "eyebrow", text: "Appointment location" }),
-      el("span", { class: "name", text: l.name }),
-      el("p", { text: l.address }),
-      l.phone ? el("p", { class: "loc-phone" }, "Phone: ", el("strong", { text: l.phone })) : null,
-      l.entrance ? el("p", { text: l.entrance }) : null,
-      l.parking ? el("p", { text: "Parking: " + l.parking }) : null,
-      l.phone ? el("a", { class: "btn secondary no-print", href: telHref(l.phone) }, "Call the " + l.type + " · ", el("span", { class: "ph", text: l.phone })) : null,
-      directions(l.name, l.address, l.mapName),
-    ].filter(Boolean));
-  }
-
-  function linkBtn(href, label, primary) {
-    return el("a", { class: "btn " + (primary ? "primary" : "secondary"), href, target: "_blank", rel: "noopener" }, label + " ↗");
-  }
-
-  function resourceCard(r, h) {
-    if (r.countyBased) return appleHealthCard(r, h);
-    const p = planFor(state.current);
-    const saved = p.saved.includes(r.id);
-    const place = placeLabel(r);
-    const requests = r.requests || (r.request ? [r.request] : []);
-    const schedules = r.schedules || [];
-    const badges = el("div", { class: "badges" },
-      place ? el("span", { class: "badge place place-" + r.place, text: place }) : null,
-      el("span", { class: "badge", text: r.cost }), r.minimum ? el("span", { class: "badge", text: r.minimum }) : null);
-    const facts = el("dl", { class: "facts" },
-      r.offers ? el("div", {}, el("dt", { text: "What it offers" }), el("dd", { text: r.offers })) : null,
-      r.where ? el("div", {}, el("dt", { text: "Where" }), el("dd", { text: r.where })) : null,
-      r.pickup ? el("div", {}, el("dt", { text: "Pickup" }), el("dd", { text: r.pickup })) : null,
-      r.address ? el("div", {}, el("dt", { text: "Address" }), el("dd", { text: r.address })) : null,
-      el("div", {}, el("dt", { text: "Who can use it" }), el("dd", { text: r.who })),
-      el("div", { class: "next-step" }, el("dt", { text: r.category === "visit" ? "Next step" : r.pickup ? "How to request it" : r.schedules ? "How to ride" : "How to request it" }), el("dd", { text: r.how }))
-    );
-    const firstIsLink = requests.length || schedules.length === 1;
-    return el("article", { class: "card", "aria-label": r.name },
-      el(h, { class: "card-title", text: r.name }),
-      badges,
-      r.covers ? el("p", { class: "covers" }, el("strong", { text: "Part of the trip: " }), r.covers) : null,
-      r.distance ? el("p", { class: "distance", text: r.distance }) : null,
-      facts,
-      r.note ? el("p", { class: "note", text: r.note }) : null,
-      r.arrival ? el("p", { class: "arrival", text: r.arrival }) : null,
-      schedules.length > 1 ? el("div", { class: "schedules", role: "group", "aria-label": "Official route schedules" },
-        el("span", { class: "sched-label", text: "Route schedules:" }),
-        schedules.map((s) => el("a", { class: "btn secondary small", href: s.href, target: "_blank", rel: "noopener", "aria-label": "Route " + s.label + " schedule (opens King County Metro)" }, "Route " + s.label + " ↗"))) : null,
-      el("div", { class: "actions" },
-        requests.map((q, i) => linkBtn(q.href, q.label, i === 0)),
-        schedules.length === 1 ? linkBtn(schedules[0].href, schedules[0].label, true) : null,
-        r.phone ? el("a", { class: "btn " + (firstIsLink ? "secondary" : "primary"), href: telHref(r.phone) }, callText(r, r.phone)) : null,
-        saveButton(r.id, saved)
-      ),
-      r.address ? directions(r.name, r.address, r.mapName) : null,
-      el("div", { class: "meta" },
-        el("a", { href: r.link, target: "_blank", rel: "noopener" }, "Official source ↗"),
-        el("span", { text: "Checked " + fmtDate(r.checked) }))
-    );
-  }
-
   function saveButton(id, saved) {
     return el("button", { type: "button", class: "btn " + (saved ? "saved" : "secondary"), "aria-pressed": saved ? "true" : "false", "data-save": id, onclick: () => toggleSave(id) },
       saved ? "✓ Saved to my plan · not booked" : "Save to my plan");
@@ -430,7 +295,6 @@
   // Apple Health rides: the home-county picker lives inside the card. Choosing a county shows the
   // broker, who can get a ride, the phone number and "Call to request a ride" right away.
   function appleHealthCard(r, h) {
-    const p = planFor(state.current);
     const select = el("select", { id: "ahCounty", "aria-describedby": "ahCountyHint ahError" },
       el("option", { value: "", text: "Choose your home county" }),
       Object.keys(COUNTY_BROKER).map((c) => el("option", { value: c, text: c })));
@@ -456,12 +320,12 @@
           el("p", { text: r.how }));
         callSlot.replaceChildren(
           el("a", { class: "btn primary", href: telHref(phone), "data-call": "broker" }, "Call to request a ride · ", el("span", { class: "ph", text: phone })),
-          saveButton(r.id, p.saved.includes(r.id)));
+          saveButton(r.id, savedIds(FLOW_LOC).includes(r.id)));
       } else {
         result.replaceChildren(el("p", { class: "muted", text: "Choose your county to see your ride broker, who can get a ride, and the number to call." }));
         callSlot.replaceChildren(
           el("button", { type: "button", class: "btn primary", "data-call": "broker", onclick: () => { showError("Choose your home county first, so we can show the right number to call."); select.focus(); } }, "Call to request a ride"),
-          saveButton(r.id, p.saved.includes(r.id)));
+          saveButton(r.id, savedIds(FLOW_LOC).includes(r.id)));
       }
     }
     select.addEventListener("change", () => {
@@ -493,32 +357,19 @@
     return [(r.callLabel || "Call") + " · ", el("span", { class: "ph", text: phone })];
   }
 
+  // Used by the Apple Health card inside the Ride step.
   function toggleSave(id) {
-    const r = res(id);
-    const p = planFor(state.current);
-    const city = loc(state.current).city;
-    if (p.saved.includes(id)) {
-      p.saved = p.saved.filter((x) => x !== id);
-      toast("Removed from your " + city + " plan");
-    } else {
-      p.saved.push(id);
-      toast("Saved to your " + city + " plan. This doesn’t book it.");
-    }
-    save();
-    if (currentView() === "flow") { const y = window.scrollY; renderFlow(currentStep(), "save:" + id); window.scrollTo(0, y); return; }   // keep keyboard focus on the Save button
-    if (currentView() === "options") {
-      const y = window.scrollY;
-      renderOptions();
-      window.scrollTo(0, y);
-      const btn = [...document.querySelectorAll(".card")].find((c) => c.getAttribute("aria-label") === r.name)?.querySelector("button[aria-pressed]");
-      btn && btn.focus({ preventScroll: true });
-    } else renderPlan();
+    const city = loc(FLOW_LOC).city, on = !savedIds(FLOW_LOC).includes(id);
+    setSaved(id, on, FLOW_LOC);
+    toast(on ? "Saved to your " + city + " plan. This doesn’t book it." : "Removed from your " + city + " plan");
+    const y = window.scrollY; renderFlow(currentStep(), "save:" + id); window.scrollTo(0, y);   // keep keyboard focus on the Save button
   }
 
-  // ---------- plan ----------
-  function checklistItems(p) {
+  // ---------- My Trip Plan ----------
+  // Checklist lines say what to do next. They never imply anything is booked.
+  function checklistItems(ids) {
     const items = [{ id: "appt", text: "Confirm my child’s appointment date and time" }];
-    for (const id of p.saved) {
+    for (const id of ids) {
       const r = res(id);
       if (!r) continue;
       let text;
@@ -527,96 +378,12 @@
       else if (r.countyBased) text = "Call my Apple Health ride broker 7–14 days before the appointment";
       else if (r.category === "stay") text = "Call " + r.name + " to confirm the price and my room";
       else if (r.pickup) text = "Call at least one business day ahead to schedule the " + r.name.replace(/^Seattle Children’s /, "");
-      else text = "Check the schedule and fare for " + r.name;
+      else if (r.category === "travel") text = "Check the schedule and fare for " + r.name;
+      else text = "Contact " + r.name + (r.phone ? " (" + (r.phone === "211" ? "dial 211" : r.phone) + ")" : "");
       items.push({ id: "call-" + id, text });
     }
     return items;
   }
-
-  function renderPlan() {
-    const body = $("#planMain"), side = $("#planSide");
-    body.replaceChildren(); side.replaceChildren();
-    const l = loc(state.current);
-    side.hidden = !l;
-    const others = LOCATIONS.map((x) => x.id).filter((id) => id === state.current || hasPlan(id));
-    const sw = $("#planSwitch");
-    sw.hidden = others.length < 2;
-    if (others.length > 1) citySwitch(sw, state.current, (id) => "#plan/" + id, others);
-    if (!l) {
-      $("#planTitle").textContent = "My Trip Plan";
-      body.append(el("div", { class: "plan-card" },
-        el("p", { class: "empty", text: "You haven’t started a plan yet. Choose the city where your child’s appointment is." }),
-        el("a", { href: "#home", class: "btn primary" }, "Choose a city")));
-      return;
-    }
-    $("#planTitle").textContent = "My " + l.city + " Trip Plan";
-    const p = planFor(l.id);
-    if (CITY_FLOW[l.id]) { $("#planTitle").textContent = "My " + l.city + " trip plan"; renderTripPlan(body, side, l, p); return; }
-    body.append(el("a", { href: "#city/" + l.id, class: "back-link no-print" }, "← Back to " + l.city + " rides, stays and visit help"));
-
-    const locCard = el("div", { class: "plan-card" });
-    renderLocCard(locCard, l, true);
-    body.append(locCard);
-
-    for (const [cat, title] of [["stay", "Saved place to stay"], ["travel", "Saved rides"], ["visit", "Saved for before and during your visit"]]) {
-      const items = p.saved.map(res).filter((r) => r && r.category === cat);
-      if (!items.length) continue;
-      const card = el("div", { class: "plan-card" }, el("span", { class: "eyebrow", text: title }));
-      for (const r of items) {
-        let phone = r.phone, phoneLabel = r.phone, label = r.callLabel || "Call";
-        let brokerLine = null;
-        if (r.countyBased) {
-          const b = brokerFor(state.county);
-          phone = b ? firstPhone(b.phone) : null;
-          phoneLabel = phone;
-          brokerLine = b
-            ? el("span", { class: "detail" }, "Your broker (" + state.county + " County): ", el("strong", { text: b.name + ", " + b.phone }))
-            : el("span", { class: "detail" }, "Choose your home county on the ", el("a", { href: "#city/" + l.id, text: "Rides card" }), " to add your broker’s phone number.");
-        }
-        const requests = r.requests || (r.request ? [r.request] : []);
-        card.append(el("div", { class: "plan-item" },
-          el("span", { class: "name", text: r.name }),
-          el("span", { class: "detail", text: [placeLabel(r), r.cost].filter(Boolean).join(" · ") }),
-          r.covers ? el("span", { class: "detail" }, el("strong", { text: "Part of the trip: " }), r.covers) : null,
-          r.offers ? el("span", { class: "detail", text: r.offers }) : null,
-          r.where ? el("span", { class: "detail", text: r.where }) : null,
-          r.pickup ? el("span", { class: "detail", text: "Pickup: " + r.pickup }) : null,
-          r.distance ? el("span", { class: "detail", text: r.distance }) : null,
-          r.address ? el("span", { class: "detail", text: r.address }) : null,
-          brokerLine,
-          el("span", { class: "detail", text: r.how }),
-          r.phone && !r.countyBased ? el("span", { class: "detail print-only", text: "Phone: " + r.phone }) : null,
-          r.arrival ? el("span", { class: "arrival", text: r.arrival }) : null,
-          requests.map((q) => el("a", { class: "btn secondary no-print", href: q.href, target: "_blank", rel: "noopener" }, q.label + " ↗")),
-          (r.schedules || []).map((s) => el("a", { class: "btn secondary no-print", href: s.href, target: "_blank", rel: "noopener" }, (r.schedules.length > 1 ? "Route " + s.label + " schedule" : s.label) + " ↗")),
-          phone ? el("a", { class: "btn primary no-print", href: telHref(phone) }, label + " · ", el("span", { class: "ph", text: phoneLabel })) : null,
-          r.address ? directions(r.name, r.address, r.mapName) : null,
-          // Printed links: every photo book or route schedule, else the official source.
-          (requests.length ? requests : r.schedules || [{ href: r.link }]).map((q) =>
-            el("span", { class: "print-url" }, q.label ? q.label + ": " : "", q.href)),
-          el("button", { type: "button", class: "btn link no-print", onclick: () => toggleSave(r.id) }, "Remove from plan")
-        ));
-      }
-      body.append(card);
-    }
-
-    if (!p.saved.length) {
-      body.append(el("div", { class: "plan-card" },
-        el("p", { class: "empty", text: "You haven’t saved anything for " + l.city + " yet." }),
-        el("a", { href: "#city/" + l.id, class: "btn secondary" }, "See " + l.city + " options")));
-    }
-
-    side.append(el("h2", { class: "section-title", text: "Before I go" }));
-    const list = el("div", { class: "checklist" });
-    for (const item of checklistItems(p)) {
-      const input = el("input", { type: "checkbox", onchange: (e) => { p.checks[item.id] = e.target.checked; save(); } });
-      input.checked = !!p.checks[item.id];
-      list.append(el("label", { class: "option" }, input, el("span", { class: "box", "aria-hidden": "true" }), el("span", { class: "text", text: item.text })));
-    }
-    side.append(list);
-    side.append(el("button", { type: "button", class: "btn secondary block no-print", onclick: () => window.print() }, "Print my plan"));
-  }
-
   // ---------- Step by step for every city: Ride → Stay → Visit ----------
   // One question per screen. Choices are remembered in that city's plan (plans[id].flow), so Back,
   // refresh and visiting other cities keep them. Saving never means booking.
@@ -634,6 +401,10 @@
     ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     phone: '<path d="M5 3.5h3.5l1.5 4-2 1.5a11 11 0 0 0 7 7l1.5-2 4 1.5V19a1.5 1.5 0 0 1-1.5 1.5C10.5 20.5 3.5 13.5 3.5 5A1.5 1.5 0 0 1 5 3.5Z"/>',
     apple: '<path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8C6.9 7.4 5 8.8 5 11.9c0 1.9.7 3.9 1.6 5.2.8 1.1 1.5 2 2.5 2s1.4-.7 2.6-.7 1.5.7 2.6.6 1.7-1.1 2.4-2.1c.8-1.1 1.1-2.2 1.1-2.3 0 0-2.4-.9-2.4-3.6ZM14.2 5.8c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2Z" fill="currentColor" stroke="none"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/>',
+    dollar: '<circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.5 5.8 4.3 0 1.3-1.3 2.1-3 2.1-1.3 0-2.5-.6-3-1.6M12 6.2v1.6M12 16.3v1.5"/>',
+    food: '<path d="M4 11h16a8 8 0 0 1-16 0ZM8 11V7.5M12 11V5M16 11V7.5"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.3a4.5 4.5 0 0 1 5 5.2"/>',
     map: '<path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11Z" fill="#EA4335" stroke="none"/><circle cx="12" cy="10" r="2.4" fill="#fff" stroke="none"/>',
   };
   function icon(name, size) {
@@ -671,15 +442,15 @@
   }
 
   function saveToggle(id) {
-    const p = planFor(FLOW_LOC), r = res(id), saved = p.saved.includes(id);
+    const r = res(id), saved = savedIds(FLOW_LOC).includes(id);
     return el("button", { type: "button", class: "save-btn" + (saved ? " saved" : ""), "aria-pressed": saved ? "true" : "false", "data-save": id,
       "aria-label": (saved ? "Saved to my plan, not booked: " : "Save to my plan: ") + r.name,
       onclick: () => {
         // Check the plan as it is now (not when the screen was drawn), so one tap can never undo another save.
-        const city = loc(FLOW_LOC).city, plan = planFor(FLOW_LOC);
-        if (plan.saved.includes(id)) { plan.saved = plan.saved.filter((x) => x !== id); toast("Removed from your " + city + " plan"); }
-        else { plan.saved.push(id); toast("Saved to your " + city + " plan. This doesn’t book it."); }
-        save(); renderFlow(currentStep(), "save:" + id);
+        const city = loc(FLOW_LOC).city, on = !savedIds(FLOW_LOC).includes(id);
+        setSaved(id, on, FLOW_LOC);
+        toast(on ? "Saved to your " + city + " plan. This doesn’t book it." : "Removed from your " + city + " plan");
+        renderFlow(currentStep(), "save:" + id);
       } }, icon("bookmark", 20), el("span", { text: saved ? "Saved · not booked" : "Save" }));
   }
 
@@ -689,7 +460,7 @@
     return el("div", { class: "row-card", "data-id": id },
       el("img", { class: "row-pic", src: pic, alt: "", width: "96", height: "58" }),
       el("div", { class: "row-text" },
-        el("h3", { class: "row-name", text: r.name }),
+        el("h2", { class: "row-name", text: r.name }),
         el("p", { class: "row-short", text: r.short || r.cost })),
       el("div", { class: "row-actions" }, actions, saveToggle(id)),
       more ? el("details", { class: "more" }, el("summary", { text: more.label || "More details" }), more.body) : null);
@@ -733,7 +504,7 @@
 
     if (step === "ride") {
       title = "Do you already have a ride?";
-      back = ["#home", "Back"];
+      back = ["#start", "Back"];
       next = [stepHref("stay"), "Next: Places to stay"];
       const parts = [el("div", { class: "choices two", role: "group", "aria-label": title },
         choice("ride", "have", "Yes, show directions", "car"),
@@ -796,7 +567,7 @@
       }
       // Items saved under another answer stay listed here, so choosing a new answer never hides them.
       const shown = new Set(f.visit && c.visit[f.visit] ? c.visit[f.visit].map(([id]) => id) : []);
-      const alsoSaved = planFor(FLOW_LOC).saved.map(res).filter((r) => r && r.category === "visit" && !shown.has(r.id));
+      const alsoSaved = savedIds(FLOW_LOC).map(res).filter((r) => r && r.category === "visit" && r.locations.includes(FLOW_LOC) && !shown.has(r.id));
       if (alsoSaved.length) parts.push(el("p", { class: "also-saved" }, icon("bookmark", 18),
         el("span", {}, el("strong", { text: "Also saved for this visit: " }), alsoSaved.map((r) => r.name).join("; ") + ".")));
       if (opts.length < 3) parts.push(el("p", { class: "fine", text: "We only list help that " + l.name + " or its partners publish. " + (opts.length === 1 ? "This location doesn’t list activities or a quiet space for families, so ask staff when you arrive." : "Ask staff when you arrive about other family spaces.") }));
@@ -873,11 +644,100 @@
     return null;
   }
 
-  // My trip plan: one line each for Destination, Ride, Stay and Visit, with Edit links back to the step.
-  // Saved items are reminders to call; the plan says plainly that nothing is booked.
-  function renderTripPlan(body, side, l, p) {
+  const areaLabel = (r) => r.area || (r.locations.length ? r.locations.map((id) => loc(id).city).join(", ") : "Statewide");
+  const groupOf = (r) => GROUPS.find((g) => g.id === r.group) || GROUPS[0];
+  const mapsFor = (r) => (r.mapName ? r.mapName + ", " : "") + r.address;
+
+  function renderPlan() {
+    const body = $("#planMain"), side = $("#planSide");
+    body.replaceChildren(); side.replaceChildren();
+    const l = loc(state.current) && CITY_FLOW[state.current] ? loc(state.current) : null;
+    const trips = LOCATIONS.map((x) => x.id).filter((id) => id === state.current || hasPlan(id));
+    const sw = $("#planSwitch");
+    sw.hidden = trips.length < 2;
+    if (trips.length > 1) citySwitch(sw, state.current, (id) => "#plan/" + id, trips);
+    const ids = savedIds(l && l.id);
+    $("#planTitle").textContent = l ? "My " + l.city + " trip plan" : "My Trip Plan";
+
+    body.append(el("div", { class: "plan-tools no-print" },
+      l ? el("a", { href: stepHref("visit", l.id), class: "back-link" }, "← Back to the " + l.city + " steps")
+        : el("a", { href: "#resources", class: "back-link" }, "← Explore resources"),
+      el("button", { type: "button", class: "btn secondary", onclick: () => window.print() }, "Print my plan")));
+    if (l) renderTripPlan(body, l, planFor(l.id), ids);
+    else body.append(el("div", { class: "plan-card plan-start no-print" },
+      el("h2", { class: "section-title", text: "Planning a trip to a hospital or clinic?" }),
+      el("p", { text: "Answer three short questions (a ride, a place to stay and help during the visit) to add a step-by-step trip to this plan. The resources you save from the directory stay here either way." }),
+      el("a", { href: "#start", class: "btn primary" }, "Plan a trip")));
+    body.append(savedByGroup(ids, l));
+
+    // Checklist: the trip's own ticks, or a separate list when no hospital is chosen.
+    const checks = l ? planFor(l.id).checks : (state.generalChecks = state.generalChecks || {});
+    side.append(el("h2", { class: "section-title", text: "Before I go" }));
+    const list = el("div", { class: "checklist" });
+    for (const item of checklistItems(ids)) {
+      const input = el("input", { type: "checkbox", onchange: (e) => { checks[item.id] = e.target.checked; save(); } });
+      input.checked = !!checks[item.id];
+      list.append(el("label", { class: "option" }, input, el("span", { class: "box", "aria-hidden": "true" }), el("span", { class: "text", text: item.text })));
+    }
+    side.append(list);
+  }
+
+  // Saved resources, grouped into the six categories, each with Call, Website, Directions and Remove.
+  function savedByGroup(ids, l) {
+    const wrap = el("section", { class: "saved-groups", "aria-labelledby": "savedTitle" },
+      el("h2", { class: "section-title", id: "savedTitle", tabindex: "-1", text: "Saved resources" }));
+    const items = ids.map(res).filter(Boolean);
+    if (!items.length) {
+      wrap.append(el("div", { class: "plan-card" },
+        el("p", { class: "empty", text: "You haven’t saved any resources yet. Tap Save on any resource to keep it here." }),
+        el("a", { href: "#resources", class: "btn secondary" }, "Explore resources")));
+      return wrap;
+    }
+    wrap.append(el("p", { class: "fine", text: "Grouped by category. Saved items are reminders: nothing is booked until you call or apply with the provider." }));
+    for (const g of GROUPS) {
+      const list = items.filter((r) => r.group === g.id);
+      if (!list.length) continue;
+      wrap.append(el("div", { class: "saved-group" },
+        el("h3", { class: "saved-group-title" }, el("span", { class: "cat-ico cat-" + g.id }, icon(g.icon, 18)), g.name, el("span", { class: "n", text: String(list.length) })),
+        list.map((r) => savedItem(r, l))));
+    }
+    return wrap;
+  }
+
+  function savedItem(r, l) {
+    let phone = r.phone, phoneText = r.phone ? (r.altPhone ? r.phone + " or " + r.altPhone : r.phone) : null;
+    if (r.countyBased) {
+      const b = brokerFor(state.county);
+      phone = b ? firstPhone(b.phone) : null;
+      phoneText = b ? b.name + ", " + b.phone : null;
+    }
+    const site = (r.requests || (r.request ? [r.request] : []))[0] || { href: r.link };
+    return el("article", { class: "saved-item", "aria-label": r.name },
+      el("div", { class: "saved-main" },
+        el("h4", { class: "saved-name", text: r.name }),
+        el("p", { class: "saved-meta", text: [areaLabel(r), r.cost].filter(Boolean).join(" · ") }),
+        phoneText ? el("p", {}, "Phone: ", el("strong", { text: phoneText }))
+          : r.countyBased ? el("p", { class: "muted", text: "Choose your home county on a trip’s Ride step to see your broker’s phone number." }) : null,
+        r.address ? el("p", { text: r.address }) : null,
+        el("p", { class: "saved-how", text: r.how }),
+        el("p", { class: "print-url", text: "Website: " + site.href })),
+      el("div", { class: "saved-actions no-print" },
+        phone ? el("a", { class: "btn secondary small", href: telHref(phone), "aria-label": "Call " + r.name + ", " + phone }, icon("phone", 16), el("span", { text: "Call" })) : null,
+        el("a", { class: "btn secondary small", href: site.href, target: "_blank", rel: "noopener", "aria-label": "Website: " + r.name + " (opens in a new tab)" }, el("span", { text: "Website" }), icon("ext", 14)),
+        r.address ? el("a", { class: "btn secondary small", href: appleMapsUrl(mapsFor(r)), target: "_blank", rel: "noopener", "data-map": "apple", "aria-label": "Apple Maps directions to " + r.name + " (opens in a new tab)" }, "Apple Maps") : null,
+        r.address ? el("a", { class: "btn secondary small", href: googleMapsUrl(mapsFor(r)), target: "_blank", rel: "noopener", "data-map": "google", "aria-label": "Google Maps directions to " + r.name + " (opens in a new tab)" }, "Google Maps") : null,
+        el("button", { type: "button", class: "btn link", "data-remove": r.id, onclick: () => {
+          setSaved(r.id, false, l && l.id);
+          toast("Removed from My Trip Plan");
+          renderPlan();
+          $("#savedTitle").focus();
+        } }, "Remove", el("span", { class: "sr-only", text: " " + r.name + " from my plan" }))));
+  }
+
+  // The trip summary: one line each for Destination, Ride, Stay and Visit, with Edit links back to the step.
+  function renderTripPlan(body, l, p, ids) {
     const f = p.flow || {}, c = CITY_FLOW[l.id];
-    const savedOf = (cat) => p.saved.map(res).filter((r) => r && r.category === cat);
+    const savedOf = (cat) => ids.map(res).filter((r) => r && r.category === cat && r.locations.includes(l.id));
     const notBooked = () => el("span", { class: "tag-nb", text: "Not booked yet" });
     const line = (ico, label, value, actions, edit) => el("div", { class: "sum-row", role: "listitem" },
       el("span", { class: "sum-ico" }, icon(ico, 24)),
@@ -888,7 +748,6 @@
     const dirLinks = [el("a", { href: googleMapsUrl(dest), target: "_blank", rel: "noopener" }, "Google Maps ↗"), el("a", { href: appleMapsUrl(dest), target: "_blank", rel: "noopener" }, "Apple Maps ↗")];
     const word = placeWord(l);
 
-    // Ride
     const rideValue = [], rideActions = [];
     if (f.ride === "have") { rideValue.push(el("p", { text: "I have a ride" })); rideActions.push(...dirLinks); }
     else if (f.ride === "need") {
@@ -911,7 +770,6 @@
       }
     }
 
-    // Stay
     const stays = savedOf("stay"), stayValue = [], stayActions = [];
     if (stays.length) for (const r of stays) {
       stayValue.push(el("p", {}, el("strong", { text: r.name }), r.phone ? [" · Phone: ", el("span", { class: "nowrap", text: r.phone })] : "", " ", notBooked()));
@@ -922,7 +780,6 @@
     else if (f.stay === "yes") stayValue.push(el("p", { class: "muted", text: "Looking — nothing saved yet" }));
     else stayValue.push(el("p", { class: "muted", text: "Not chosen yet" }));
 
-    // Visit
     const visits = savedOf("visit"), visitValue = [], visitActions = [];
     if (visits.length) for (const r of visits) {
       visitValue.push(el("p", {}, el("strong", { text: r.name }), r.phone ? [" · Phone: ", el("span", { class: "nowrap", text: r.phone })] : ""));
@@ -933,31 +790,243 @@
     else visitValue.push(el("p", { class: "muted", text: "Nothing saved yet" }));
 
     body.append(
-      el("div", { class: "plan-tools no-print" },
-        el("a", { href: stepHref("visit", l.id), class: "back-link" }, "← Back to the " + l.city + " steps"),
-        el("button", { type: "button", class: "btn secondary", onclick: () => window.print() }, "Print my plan")),
+      el("h2", { class: "section-title", text: "Trip to " + l.name }),
       el("div", { class: "summary", role: "list" },
-        line("pin", "Destination", [el("p", {}, el("strong", { text: l.name })), el("p", { text: l.address }), l.phone ? el("p", { class: "loc-phone" }, "Phone: ", el("strong", { text: l.phone })) : null], dirLinks, "#home"),
+        line("pin", "Destination", [el("p", {}, el("strong", { text: l.name })), el("p", { text: l.address }), l.phone ? el("p", { class: "loc-phone" }, "Phone: ", el("strong", { text: l.phone })) : null], dirLinks, "#start"),
         line("car", "Ride", rideValue, rideActions, stepHref("ride", l.id)),
         line("bed", "Stay", stayValue, stayActions, stepHref("stay", l.id)),
-        line("bookmark", "Visit", visitValue, visitActions, stepHref("visit", l.id))),
-      el("p", { class: "fine", text: "Saved items are reminders. Nothing here is booked until you call or apply with the provider." }));
-
-    side.append(el("h2", { class: "section-title", text: "Before I go" }));
-    const list = el("div", { class: "checklist" });
-    for (const item of checklistItems(p)) {
-      const input = el("input", { type: "checkbox", onchange: (e) => { p.checks[item.id] = e.target.checked; save(); } });
-      input.checked = !!p.checks[item.id];
-      list.append(el("label", { class: "option" }, input, el("span", { class: "box", "aria-hidden": "true" }), el("span", { class: "text", text: item.text })));
-    }
-    side.append(list);
+        line("bookmark", "Visit", visitValue, visitActions, stepHref("visit", l.id))));
   }
 
+  // ---------- Community resource directory ----------
+  // Filters live in the address (#resources?cat=food&city=sacred-heart), so a filtered list can be shared or refreshed.
+  const DIR = { q: "", city: "", cat: "", cost: "", who: "" };
+  const DIR_ITEMS = () => RESOURCES.filter((r) => r.group);
+  function readDirQuery(query) {
+    const p = new URLSearchParams(query || "");
+    for (const k of Object.keys(DIR)) DIR[k] = p.get(k) || "";
+    if (DIR.city && DIR.city !== "statewide" && !loc(DIR.city)) DIR.city = "";
+    if (DIR.cat && !GROUPS.some((g) => g.id === DIR.cat)) DIR.cat = "";
+    if (DIR.cost && !COST_TYPES[DIR.cost]) DIR.cost = "";
+    if (DIR.who && !AUDIENCES[DIR.who]) DIR.who = "";
+  }
+  function writeDirQuery() {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(DIR)) if (v) p.set(k, v);
+    const q = p.toString();
+    history.replaceState(null, "", "#resources" + (q ? "?" + q : ""));
+  }
+  function dirMatches(r) {
+    if (DIR.cat && r.group !== DIR.cat) return false;
+    if (DIR.cost && r.costType !== DIR.cost) return false;
+    if (DIR.who && r.audience !== DIR.who) return false;
+    if (DIR.city === "statewide" && r.locations.length) return false;
+    if (DIR.city && DIR.city !== "statewide" && r.locations.length && !r.locations.includes(DIR.city)) return false;
+    if (DIR.q) {
+      const hay = [r.name, r.desc, r.who, r.how, r.cost, areaLabel(r), groupOf(r).name, r.locations.map((id) => loc(id).name).join(" ")].join(" ").toLowerCase();
+      if (!DIR.q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w))) return false;
+    }
+    return true;
+  }
+
+  function buildFilters() {
+    $("#fCity").replaceChildren(
+      el("option", { value: "", text: "All of Washington" }),
+      el("option", { value: "statewide", text: "Statewide and regional only" }),
+      ...LOCATIONS.map((l) => el("option", { value: l.id, text: l.city + " (" + l.name.replace(/ in Everett$/, "") + ")" })));
+    $("#fCost").replaceChildren(el("option", { value: "", text: "Any cost" }), ...Object.entries(COST_TYPES).map(([v, t]) => el("option", { value: v, text: t })));
+    $("#fWho").replaceChildren(el("option", { value: "", text: "Any eligibility" }), ...Object.entries(AUDIENCES).map(([v, t]) => el("option", { value: v, text: t })));
+    $("#fCats").replaceChildren(...[{ id: "", name: "All categories" }, ...GROUPS].map((g) =>
+      el("button", { type: "button", class: "chip" + (g.id ? " cat-" + g.id : ""), "data-cat": g.id, "aria-pressed": "false",
+        onclick: () => { DIR.cat = g.id; dirChanged(); } }, g.icon ? icon(g.icon, 16) : null, el("span", { text: g.name }))));
+    let t;
+    $("#fSearch").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { DIR.q = e.target.value.trim(); dirChanged(true); }, 200); });
+    for (const [sel, key] of [["#fCity", "city"], ["#fCost", "cost"], ["#fWho", "who"]])
+      $(sel).addEventListener("change", (e) => { DIR[key] = e.target.value; dirChanged(); });
+    $("#filters").addEventListener("submit", (e) => e.preventDefault());
+    $("#clearFilters").addEventListener("click", clearDir);
+  }
+  function clearDir() {
+    for (const k of Object.keys(DIR)) DIR[k] = "";
+    dirChanged();
+    $("#fSearch").focus();
+  }
+  function syncFilterControls() {
+    if ($("#fSearch").value.trim() !== DIR.q) $("#fSearch").value = DIR.q;
+    $("#fCity").value = DIR.city; $("#fCost").value = DIR.cost; $("#fWho").value = DIR.who;
+    for (const b of $("#fCats").children) b.setAttribute("aria-pressed", String(b.dataset.cat === DIR.cat));
+    $("#clearFilters").disabled = !Object.values(DIR).some(Boolean);
+  }
+  function dirChanged(fromTyping) {
+    if (!fromTyping) syncFilterControls(); else $("#clearFilters").disabled = !Object.values(DIR).some(Boolean);
+    writeDirQuery();
+    renderResults();
+  }
+
+  function renderResults() {
+    const all = DIR_ITEMS();
+    const order = (r) => GROUPS.findIndex((g) => g.id === r.group);
+    const hits = all.filter(dirMatches).sort((a, b) => order(a) - order(b) || (a.locations.length ? 0 : 1) - (b.locations.length ? 0 : 1) || a.name.localeCompare(b.name));
+    const parts = [];
+    if (DIR.cat) parts.push(groupOf({ group: DIR.cat }).name);
+    if (DIR.city) parts.push(DIR.city === "statewide" ? "statewide and regional" : loc(DIR.city).city + " and statewide");
+    if (DIR.cost) parts.push(COST_TYPES[DIR.cost].toLowerCase());
+    if (DIR.who) parts.push(AUDIENCES[DIR.who].toLowerCase());
+    if (DIR.q) parts.push("“" + DIR.q + "”");
+    $("#resCount").textContent = hits.length === all.length ? "Showing all " + all.length + " resources"
+      : "Showing " + hits.length + " of " + all.length + " resources" + (parts.length ? ": " + parts.join(", ") : "");
+    const box = $("#resResults");
+    if (!hits.length) {
+      box.replaceChildren(el("div", { class: "empty-state" },
+        el("h2", { text: "No resources match these filters" }),
+        el("p", { text: "Try a different word, or remove a filter. For local help anywhere in Washington, you can also dial 211." }),
+        el("div", { class: "btn-row" },
+          el("button", { type: "button", class: "btn primary", onclick: clearDir }, "Clear all filters"),
+          el("a", { class: "btn secondary", href: "tel:211" }, icon("phone", 18), el("span", { text: "Dial 211" })))));
+      return;
+    }
+    box.replaceChildren(...hits.map(dirCard));
+  }
+
+  // One directory listing: category, area, name, short description and cost up front; the rest under a toggle.
+  function dirCard(r) {
+    const g = groupOf(r);
+    const links = r.requests || (r.request ? [r.request] : []);
+    const site = links[0] || { label: "Official website", href: r.link };
+    const phoneLine = r.countyBased ? "Depends on your home county. Choose it on a trip’s Ride step, or use the state broker list."
+      : r.phone ? (r.phone === "211" ? "Dial 211" : r.phone) + (r.altPhone ? " (or " + r.altPhone + ")" : "") : null;
+    const details = [factList([["Who can use it", r.who], ["How to get it", r.how], ["Where", r.where], ["Address", r.address], ["Phone", phoneLine]])];
+    if (r.address) details.push(el("div", { class: "btn-row" },
+      el("a", { class: "btn secondary small", href: appleMapsUrl(mapsFor(r)), target: "_blank", rel: "noopener", "data-map": "apple", "aria-label": "Apple Maps directions to " + r.name + " (opens in a new tab)" }, icon("apple", 16), el("span", { text: "Apple Maps" })),
+      el("a", { class: "btn secondary small", href: googleMapsUrl(mapsFor(r)), target: "_blank", rel: "noopener", "data-map": "google", "aria-label": "Google Maps directions to " + r.name + " (opens in a new tab)" }, icon("map", 16), el("span", { text: "Google Maps" }))));
+    if (links.length > 1) details.push(el("div", { class: "btn-row" }, links.slice(1).map((q) => extLink(q.href, q.label, "secondary small"))));
+    return el("article", { class: "dir-card", "data-group": r.group, "data-id": r.id, "aria-labelledby": "dc-" + r.id },
+      el("div", { class: "dir-top" },
+        el("span", { class: "cat-tag cat-" + r.group }, icon(g.icon, 15), g.name),
+        el("span", { class: "area-tag" }, icon("pin", 14), areaLabel(r))),
+      el("h3", { class: "dir-name", id: "dc-" + r.id, text: r.name }),
+      el("p", { class: "dir-desc", text: r.desc }),
+      el("p", { class: "dir-cost" }, el("strong", { text: "Cost: " }), r.cost),
+      el("details", { class: "dir-more" },
+        el("summary", {}, "Who can use it, contact and next steps", el("span", { class: "sr-only", text: " for " + r.name })),
+        details),
+      el("div", { class: "dir-actions" },
+        el("a", { class: "btn secondary small", href: site.href, target: "_blank", rel: "noopener", "aria-label": site.label + ": " + r.name + " (opens in a new tab)" }, el("span", { text: site.label }), icon("ext", 14)),
+        r.phone && !r.countyBased ? el("a", { class: "btn secondary small", href: telHref(r.phone), "aria-label": "Call " + r.name + ", " + r.phone }, icon("phone", 16), el("span", { class: "ph", text: r.phone === "211" ? "Dial 211" : r.phone })) : null,
+        dirSave(r.id)),
+      el("p", { class: "dir-source" }, el("a", { href: r.link, target: "_blank", rel: "noopener", "aria-label": "Official source for " + r.name + " (opens in a new tab)" }, "Official source ↗"), " · Checked " + fmtDate(r.checked)));
+  }
+
+  // Save from the directory: no hospital needed. It shows on My Trip Plan, grouped by category.
+  function dirSave(id) {
+    const r = res(id), saved = savedIds(state.current).includes(id);
+    const btn = el("button", { type: "button", class: "save-btn" + (saved ? " saved" : ""), "aria-pressed": saved ? "true" : "false", "data-save": id,
+      "aria-label": (saved ? "Saved to My Trip Plan: " : "Save to My Trip Plan: ") + r.name,
+      onclick: () => {
+        const on = !savedIds(state.current).includes(id);
+        setSaved(id, on, on ? null : state.current);
+        toast(on ? "Saved to My Trip Plan. This doesn’t book it." : "Removed from My Trip Plan");
+        const fresh = dirSave(id);
+        btn.replaceWith(fresh);
+        fresh.focus();
+      } }, icon("bookmark", 18), el("span", { text: saved ? "Saved" : "Save" }));
+    return btn;
+  }
+
+  // ---------- Home ----------
+  function renderHome() {
+    const counts = (gid) => DIR_ITEMS().filter((r) => r.group === gid).length;
+    $("#catGrid").replaceChildren(...GROUPS.map((g) => el("li", {},
+      el("a", { class: "cat-card cat-" + g.id, href: "#resources?cat=" + g.id },
+        el("span", { class: "cat-ico" }, icon(g.icon, 24)),
+        el("span", { class: "cat-name", text: g.name }),
+        el("span", { class: "cat-desc", text: g.desc }),
+        el("span", { class: "cat-go" }, counts(g.id) + " resources", el("span", { "aria-hidden": "true", text: " →" }))))));
+    $("#cityLinks").replaceChildren(el("span", { text: "Or browse resources by city: " }),
+      ...LOCATIONS.flatMap((l, i) => [i ? " · " : "", el("a", { href: "#resources?city=" + l.id, text: l.city })]));
+    $("#featGrid").replaceChildren(...FEATURED.map(res).filter(Boolean).map(dirCard));
+    $("#trustCount").textContent = DIR_ITEMS().length;
+  }
+
+  // ---------- Plan a trip: choose a hospital or clinic ----------
+  function renderStart() {
+    $("#startGrid").replaceChildren(...LOCATIONS.map((l) => {
+      const h = LOCATION_HIGHLIGHTS[l.id], n = savedCount(l.id), started = hasPlan(l.id);
+      return el("li", { class: "start-card" },
+        el("p", { class: "start-city", text: l.city }),
+        el("h2", { class: "start-name", text: l.name }),
+        el("p", { class: "start-addr", text: l.address }),
+        el("p", { class: "start-ex" }, el("span", { class: "dot", "aria-hidden": "true" }), h.text),
+        n ? el("p", { class: "saved-tag", text: "✓ " + n + " saved in this trip" }) : null,
+        el("div", { class: "start-actions" },
+          el("a", { class: "btn primary", href: "#trip/" + l.id + "/ride", "aria-label": (started ? "Continue planning: " : "Start planning: ") + l.name }, started ? "Continue planning" : "Start planning"),
+          el("a", { class: "text-link", href: "#resources?city=" + l.id }, "See " + l.city + " resources")));
+    }));
+  }
+
+  // ---------- Sources ----------
+  let sourcesBuilt = false;
+  function renderSources() {
+    if (sourcesBuilt) return;
+    sourcesBuilt = true;
+    const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } };
+    const secs = [el("section", { "aria-labelledby": "src-loc" },
+      el("h2", { id: "src-loc", text: "Hospitals and clinics" }),
+      el("ul", { class: "source-list" }, LOCATIONS.map((l) => el("li", {},
+        el("strong", { text: l.name }), " — ",
+        el("a", { href: l.link, target: "_blank", rel: "noopener" }, host(l.link) + " ↗")))))];
+    for (const g of GROUPS) {
+      const items = DIR_ITEMS().filter((r) => r.group === g.id).sort((a, b) => a.name.localeCompare(b.name));
+      secs.push(el("section", { "aria-labelledby": "src-" + g.id },
+        el("h2", { id: "src-" + g.id, text: g.name + " (" + items.length + ")" }),
+        el("ul", { class: "source-list" }, items.map((r) => el("li", {},
+          el("strong", { text: r.name }), " — ",
+          el("a", { href: r.link, target: "_blank", rel: "noopener", "aria-label": "Source for " + r.name + ": " + host(r.link) + " (opens in a new tab)" }, host(r.link) + " ↗"),
+          el("span", { class: "muted", text: " · checked " + fmtDate(r.checked) }))))));
+    }
+    secs.push(el("section", { "aria-labelledby": "src-broker" },
+      el("h2", { id: "src-broker", text: "Apple Health ride brokers by county" }),
+      el("p", {}, "Broker names and phone numbers come from the Health Care Authority’s ",
+        el("a", { href: HCA_BROKER_DIRECTORY, target: "_blank", rel: "noopener" }, "transportation broker directory ↗"), ", checked Dec. 1, 2026.")));
+    $("#sourceList").replaceChildren(...secs);
+  }
+
+  // ---------- Privacy: clear saved information ----------
+  $("#clearData").addEventListener("click", () => {
+    if (!window.confirm("Clear your saved resources, trip answers, checklist and county from this browser? This can’t be undone.")) return;
+    try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_KEY); } catch (e) { /* ignore */ }
+    state = { current: "", county: "", plans: {}, general: [] };
+    updatePlanCount();
+    $("#clearStatus").textContent = "Your saved information was cleared from this browser.";
+  });
+
+  // ---------- Navigation ----------
+  const NAV_FOR = { home: "home", resources: "resources", start: "start", flow: "start", about: "about", plan: "plan" };
+  function setActiveNav(v) {
+    for (const a of document.querySelectorAll("[data-nav]")) {
+      if (a.dataset.nav === NAV_FOR[v]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    }
+  }
+  const menuBtn = $("#menuBtn");
+  function setMenu(open) {
+    document.body.classList.toggle("nav-open", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.querySelector("span").textContent = open ? "Close" : "Menu";
+  }
+  menuBtn.addEventListener("click", () => setMenu(menuBtn.getAttribute("aria-expanded") !== "true"));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("nav-open")) { setMenu(false); menuBtn.focus(); }
+  });
+  $("#siteNav").addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+
   // ---------- routing ----------
-  // #home · #trip/<id>/<ride|stay|visit> · #plan/<id>. The address keeps the city and step, so refresh returns to the same screen.
+  // #home · #resources?filters · #start · #trip/<id>/<ride|stay|visit> · #plan/<id> · #about · #sources · #privacy · #accessibility
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  const PAGES = ["home", "resources", "start", "flow", "plan", "about", "sources", "privacy", "accessibility"];
+  const SIMPLE = ["resources", "start", "about", "sources", "privacy", "accessibility"];
   function parseHash() {
-    const [view, id, step] = location.hash.slice(1).split("/");
+    const [path, query] = location.hash.slice(1).split("?");
+    const [view, id, step] = path.split("/");
     const okStep = (x) => (["ride", "stay", "visit"].includes(x) ? x : "ride");
     if (view === "trip") return { view: "flow", id, step: okStep(step) };
     // Links from earlier versions: #seattle/<step>, #city/<id>, #options
@@ -965,56 +1034,59 @@
     if (view === "city") return { view: "flow", id, step: "ride", legacy: true };
     if (view === "options") return { view: "flow", id: state.current, step: "ride", legacy: true };
     if (view === "plan") return { view: "plan", id: id || state.current };
+    if (SIMPLE.includes(view)) return { view, query };
     return { view: "home" };
   }
   const currentView = () => parseHash().view;
   function go(h) { if (location.hash !== "#" + h) location.hash = h; else route(); }
+  const focusTarget = (v) => (v === "flow" ? $("#flowTitle") : $("#view-" + v + " h1") || $("#main"));
 
   function route() {
-    let { view: v, id, step, legacy } = parseHash();
-    if (v === "flow" && !(loc(id) && CITY_FLOW[id])) { history.replaceState(null, "", "#home"); v = "home"; }
+    let { view: v, id, step, legacy, query } = parseHash();
+    if (v === "flow" && !(loc(id) && CITY_FLOW[id])) { history.replaceState(null, "", "#start"); v = "start"; }
     else if (legacy) history.replaceState(null, "", "#trip/" + id + "/" + step);
     if (v === "plan" && id && !loc(id)) { history.replaceState(null, "", "#plan"); id = ""; }
-    if ((v === "options" || v === "plan" || v === "flow") && id && id !== state.current) {
+    if ((v === "plan" || v === "flow") && id && id !== state.current) {
       const prev = loc(state.current);
       if (prev && hasPlan(prev.id)) toast("Your " + prev.city + " plan is kept. Open it anytime from My Trip Plan.");
       state.current = id;
       save();
     }
-    $("#view-home").hidden = v !== "home";
-    $("#view-options").hidden = v !== "options";
-    $("#view-flow").hidden = v !== "flow";
-    $("#view-plan").hidden = v !== "plan";
+    for (const p of PAGES) $("#view-" + p).hidden = p !== v;
     document.body.dataset.view = v;
-    if (v === "home") { fillStrip(); requestAnimationFrame(layoutStrip); } else syncStrip();
-    if (v === "options") renderOptions();
+    setMenu(false);
+    setActiveNav(v);
+    if (v === "home") { renderHome(); fillStrip(); requestAnimationFrame(layoutStrip); } else syncStrip();
+    if (v === "resources") { readDirQuery(query); syncFilterControls(); renderResults(); }
+    if (v === "start") renderStart();
     if (v === "flow") { FLOW_LOC = id; renderFlow(step); }
     if (v === "plan") renderPlan();
+    if (v === "sources") renderSources();
     updatePlanCount();
     window.scrollTo(0, 0);
-    (v === "flow" ? $("#flowTitle") : $("#main")).focus({ preventScroll: true });
+    const t = focusTarget(v);
+    if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1");
+    t.focus({ preventScroll: true });
     const l = loc(state.current);
-    document.title = v === "home" ? "Across WA – Plan your child’s hospital trip"
-      : v === "options" ? l.city + ": rides, places to stay and visit help – Across WA"
-      : v === "flow" ? { ride: "Ride", stay: "Places to stay", visit: "Visit help" }[step] + " – " + l.city + " – Across WA"
-      : l ? "My " + l.city + " Trip Plan – Across WA" : "My Trip Plan – Across WA";
+    document.title = ({
+      home: "Across WA – Community resources for families in pediatric care",
+      resources: "Explore community resources – Across WA",
+      start: "Plan a trip – Across WA",
+      flow: l && ({ ride: "Ride", stay: "Places to stay", visit: "Visit help" }[step] + " – " + l.city + " – Across WA"),
+      plan: l && CITY_FLOW[l.id] ? "My " + l.city + " Trip Plan – Across WA" : "My Trip Plan – Across WA",
+      about: "About – Across WA", sources: "Sources – Across WA", privacy: "Privacy – Across WA", accessibility: "Accessibility – Across WA",
+    })[v];
   }
 
-  // "Skip to main content": move keyboard focus past the top bar without changing the address,
+  // "Skip to main content": move keyboard focus to the page's main heading without changing the address,
   // so it never sends a family back to Home from a step or their plan.
   document.querySelector(".skip").addEventListener("click", (e) => {
     e.preventDefault();
-    const target = currentView() === "flow" ? $("#flowTitle") : $("#main");
-    target.focus();
-  });
-
-  // "Choose a city ↓": move to the city cards and put keyboard focus on the heading above them.
-  $("#chooseCity").addEventListener("click", (e) => {
-    e.preventDefault();
-    jumpTo($(".locations"), $("#locationsTitle"));
+    focusTarget(currentView()).focus();
   });
 
   buildStrip();
+  buildFilters();
   updatePlanCount();
   window.addEventListener("hashchange", route);
   route();
