@@ -7,13 +7,16 @@ const DIRECTORY_CHECKED = "2026-12-14";
 
 // The six resource groups, in the order they appear everywhere on the site.
 const GROUPS = [
-  { id: "transport", name: "Transportation", icon: "bus", desc: "Buses and trains, free hospital rides, and Apple Health ride help." },
-  { id: "lodging", name: "Lodging", icon: "bed", desc: "Ronald McDonald Houses, family rooms inside hospitals, and hotels that hospitals list." },
-  { id: "support", name: "Family Support", icon: "heart", desc: "Social workers, Child Life, family resource centers, and guides for the visit." },
-  { id: "financial", name: "Financial Assistance", icon: "dollar", desc: "Hospital financial assistance and Washington’s charity care law." },
-  { id: "food", name: "Food Assistance", icon: "food", desc: "Food banks, WIC, Basic Food, and meals at the hospital." },
-  { id: "community", name: "Community Programs", icon: "people", desc: "A statewide helpline, a parent-to-parent network, and a camp for kids." },
+  { id: "transport", need: "Finding a ride", name: "Transportation", icon: "bus", desc: "Buses and trains, free hospital rides, and Apple Health ride help." },
+  { id: "lodging", need: "Finding a place to stay", name: "Lodging", icon: "bed", desc: "Ronald McDonald Houses, family rooms inside hospitals, and hotels that hospitals list." },
+  { id: "support", need: "Supporting my family", name: "Family Support", icon: "heart", desc: "Social workers, Child Life, family resource centers, and guides for the visit." },
+  { id: "financial", need: "Paying for expenses", name: "Financial Assistance", icon: "dollar", desc: "Hospital financial assistance and Washington’s charity care law." },
+  { id: "food", need: "Finding food", name: "Food Assistance", icon: "food", desc: "Food banks, WIC, Basic Food, and meals at the hospital." },
+  { id: "community", need: "Finding community programs", name: "Community Programs", icon: "people", desc: "A statewide helpline, a parent-to-parent network, and a camp for kids." },
 ];
+
+// Order of the "What do you need help with?" options on the homepage.
+const NEED_ORDER = ["transport", "lodging", "financial", "food", "support", "community"];
 
 // Filter options. Only tags that a resource's official source supports are used.
 const COST_TYPES = {

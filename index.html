@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2026-12-14e">
+  <link rel="stylesheet" href="styles.css?v=2026-12-15a">
 </head>
 <body data-view="home">
   <a class="skip" href="#main">Skip to main content</a>
@@ -46,12 +46,13 @@
           <div class="hero-content">
             <div class="intro">
               <p class="hero-eyebrow">Community resources for Washington families</p>
-              <h1 id="homeTitle">Connecting families. Simplifying care.</h1>
-              <p class="lede">Discover trusted community resources across Washington, from transportation and lodging to financial assistance and family support, when your child needs medical care.</p>
+              <h1 id="homeTitle">Find the support your family needs.</h1>
+              <p class="lede">Traveling for your child’s medical care? Find transportation, lodging, financial assistance and local support — all in one place.</p>
             </div>
             <div class="hero-actions">
-              <a class="btn primary" href="#resources">Explore Resources</a>
-              <a class="btn outline-light" href="#start">Plan a Trip</a>
+              <a class="btn start-btn" href="#help" aria-describedby="startNext">Get started <span aria-hidden="true">→</span></a>
+              <p class="hero-next" id="startNext">Choose what you need help with, then see matching resources. Free, no sign-up.</p>
+              <p class="hero-alt">Have an appointment coming up? <a href="#start">Plan a trip</a></p>
             </div>
           </div>
         </div>
@@ -69,19 +70,20 @@
           </button>
         </figure>
 
-        <section class="home-sec" aria-labelledby="catTitle">
+        <section class="home-sec need" id="need" aria-labelledby="needTitle">
           <div class="sec-head">
-            <h2 id="catTitle">Find help by category</h2>
-            <p>Six kinds of help, all in one directory. Each one opens the matching resources.</p>
+            <h2 id="needTitle" tabindex="-1">What do you need help with?</h2>
+            <p>Choose one to see matching resources. On the next page you can search, pick a city and save what helps.</p>
           </div>
-          <ul class="cat-grid" id="catGrid" role="list"></ul>
+          <ul class="cat-grid need-grid" id="catGrid" role="list"></ul>
+          <p class="need-more">Not sure? <a href="#resources">Browse all <span class="js-total">47</span> resources</a> or dial <a href="tel:211">211</a> for local help anywhere in Washington.</p>
         </section>
 
         <section class="locations" aria-labelledby="locationsTitle">
           <div class="locations-head">
             <div>
               <h2 id="locationsTitle" tabindex="-1">Explore by location</h2>
-              <p class="locations-sub">Five children’s hospitals and clinics. Choose one to plan a trip step by step.</p>
+              <p class="locations-sub">Have an appointment? Choose your child’s hospital or clinic to plan the trip step by step.</p>
             </div>
             <button type="button" class="strip-toggle" id="stripToggle" aria-pressed="false" aria-controls="locStrip" hidden>
               <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9M10 2.5v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
@@ -100,7 +102,7 @@
             <h2 id="howTitle">How Across WA works</h2>
           </div>
           <ol class="how-steps">
-            <li><span class="how-n" aria-hidden="true">1</span><div><h3>Discover trusted resources</h3><p>Search or filter by city, category, cost and who can use it. Every listing links to its official source.</p></div></li>
+            <li><span class="how-n" aria-hidden="true">1</span><div><h3>Choose what you need</h3><p>Pick a kind of help, then search or narrow by city, cost and who can use it. Every listing links to its official source.</p></div></li>
             <li><span class="how-n" aria-hidden="true">2</span><div><h3>Save the resources you need</h3><p>Tap Save on any listing. Saving is a reminder only; it never books a room or a ride.</p></div></li>
             <li><span class="how-n" aria-hidden="true">3</span><div><h3>Create your personalized plan</h3><p>Answer three short questions for your child’s hospital, then print one plan with every phone number.</p></div></li>
           </ol>
@@ -136,8 +138,9 @@
       <!-- 2 · Resource directory -->
       <section id="view-resources" class="view page" aria-labelledby="resTitle" hidden>
         <header class="page-head">
+          <a class="back-link page-back" href="#help"><span aria-hidden="true">←</span> What do you need help with?</a>
           <h1 id="resTitle">Explore community resources</h1>
-          <p class="lede">Search every resource on Across WA. You don’t need to choose a hospital first.</p>
+          <p class="lede">Choose a kind of help or search, then narrow by city, cost or who can use it. Tap <strong>Save</strong> to keep a resource in My Trip Plan. You don’t need to choose a hospital first.</p>
         </header>
         <div class="dir-layout">
           <form class="filters" id="filters" role="search" aria-label="Filter resources">
@@ -257,12 +260,16 @@
           </section>
           <section aria-labelledby="ab7">
             <h2 id="ab7">Our commitment to accessibility</h2>
-            <p>Across WA is designed to meet WCAG 2.2 AA: readable contrast, full keyboard use, visible focus, screen reader labels, pause controls for motion, and large touch targets. Read the <a href="#accessibility">accessibility statement</a> for details.</p>
+            <p>Across WA aims to meet WCAG 2.2 AA: readable contrast, full keyboard use, visible focus, screen reader labels, pause controls for motion, and large touch targets. Read the <a href="#accessibility">accessibility statement</a> for details.</p>
           </section>
           <section aria-labelledby="ab8" class="note-box">
             <h2 id="ab8">Important</h2>
             <p>Across WA is an independent student project created for the FBLA 2026–27 Website Design event. It is <strong>not affiliated with</strong> or endorsed by any hospital, nonprofit or government agency listed here. Across WA shares information only. It is not a medical provider and doesn’t give medical advice. In an emergency, call 911.</p>
           </section>
+          <div class="next-step">
+            <p class="next-h">Ready to find help?</p>
+            <div class="btn-row"><a class="btn primary" href="#help">Get started</a><a class="btn secondary" href="#start">Plan a trip</a></div>
+          </div>
         </div>
       </section>
 
@@ -291,6 +298,10 @@
             <h2 id="src4">How the site was built</h2>
             <p>Across WA is hand-written HTML, CSS and JavaScript with no frameworks or tracking. Our team planned, designed, researched and reviewed the site; AI tools (Claude and ChatGPT) assisted with code, illustrations and checking sources, and every fact was checked against the official sources listed above.</p>
           </section>
+          <div class="next-step">
+            <p class="next-h">Ready to find help?</p>
+            <div class="btn-row"><a class="btn primary" href="#help">Get started</a><a class="btn secondary" href="#start">Plan a trip</a></div>
+          </div>
         </div>
       </section>
 
@@ -329,6 +340,10 @@
             <h2 id="pv4">Not medical advice</h2>
             <p>Across WA provides information about community resources. It is not a medical provider. Contact your child’s care team for medical questions, and call 911 in an emergency.</p>
           </section>
+          <div class="next-step">
+            <p class="next-h">Ready to find help?</p>
+            <div class="btn-row"><a class="btn primary" href="#help">Get started</a><a class="btn secondary" href="#start">Plan a trip</a></div>
+          </div>
         </div>
       </section>
 
@@ -362,6 +377,10 @@
               <li>Linked organization websites are outside our control and may not meet the same standard.</li>
             </ul>
           </section>
+          <div class="next-step">
+            <p class="next-h">Ready to find help?</p>
+            <div class="btn-row"><a class="btn primary" href="#help">Get started</a><a class="btn secondary" href="#start">Plan a trip</a></div>
+          </div>
         </div>
       </section>
     </main>
@@ -400,8 +419,8 @@
     </div>
   </footer>
 
-  <script src="data.js?v=2026-12-14e"></script>
-  <script src="directory-data.js?v=2026-12-14e"></script>
-  <script src="app.js?v=2026-12-14e"></script>
+  <script src="data.js?v=2026-12-15a"></script>
+  <script src="directory-data.js?v=2026-12-15a"></script>
+  <script src="app.js?v=2026-12-15a"></script>
 </body>
 </html>

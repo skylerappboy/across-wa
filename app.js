@@ -882,7 +882,10 @@
         el("p", { text: "Try a different word, or remove a filter. For local help anywhere in Washington, you can also dial 211." }),
         el("div", { class: "btn-row" },
           el("button", { type: "button", class: "btn primary", onclick: clearDir }, "Clear all filters"),
-          el("a", { class: "btn secondary", href: "tel:211" }, icon("phone", 18), el("span", { text: "Dial 211" })))));
+          el("a", { class: "btn secondary", href: "tel:211" }, icon("phone", 18), el("span", { text: "Dial 211" }))),
+        el("p", { class: "empty-more", text: "Or choose another kind of help:" }),
+        el("ul", { class: "empty-needs", role: "list" }, NEED_ORDER.map((id) => GROUPS.find((g) => g.id === id)).map((g) =>
+          el("li", {}, el("a", { href: "#resources?cat=" + g.id, text: g.need }))))));
       return;
     }
     box.replaceChildren(...hits.map(dirCard));
@@ -936,12 +939,13 @@
   // ---------- Home ----------
   function renderHome() {
     const counts = (gid) => DIR_ITEMS().filter((r) => r.group === gid).length;
-    $("#catGrid").replaceChildren(...GROUPS.map((g) => el("li", {},
+    $("#catGrid").replaceChildren(...NEED_ORDER.map((id) => GROUPS.find((g) => g.id === id)).map((g) => el("li", {},
       el("a", { class: "cat-card cat-" + g.id, href: "#resources?cat=" + g.id },
         el("span", { class: "cat-ico" }, icon(g.icon, 24)),
-        el("span", { class: "cat-name", text: g.name }),
+        el("span", { class: "cat-name", text: g.need }),
         el("span", { class: "cat-desc", text: g.desc }),
-        el("span", { class: "cat-go" }, counts(g.id) + " resources", el("span", { "aria-hidden": "true", text: " →" }))))));
+        el("span", { class: "cat-go" }, "See " + counts(g.id) + " resources", el("span", { "aria-hidden": "true", text: " →" }))))));
+    document.querySelectorAll(".js-total").forEach((n) => (n.textContent = DIR_ITEMS().length));
     $("#cityLinks").replaceChildren(el("span", { text: "Or browse resources by city: " }),
       ...LOCATIONS.flatMap((l, i) => [i ? " · " : "", el("a", { href: "#resources?city=" + l.id, text: l.city })]));
     $("#featGrid").replaceChildren(...FEATURED.map(res).filter(Boolean).map(dirCard));
@@ -1035,6 +1039,7 @@
     if (view === "options") return { view: "flow", id: state.current, step: "ride", legacy: true };
     if (view === "plan") return { view: "plan", id: id || state.current };
     if (SIMPLE.includes(view)) return { view, query };
+    if (view === "help") return { view: "home", help: true };
     return { view: "home" };
   }
   const currentView = () => parseHash().view;
@@ -1042,7 +1047,7 @@
   const focusTarget = (v) => (v === "flow" ? $("#flowTitle") : $("#view-" + v + " h1") || $("#main"));
 
   function route() {
-    let { view: v, id, step, legacy, query } = parseHash();
+    let { view: v, id, step, legacy, query, help } = parseHash();
     if (v === "flow" && !(loc(id) && CITY_FLOW[id])) { history.replaceState(null, "", "#start"); v = "start"; }
     else if (legacy) history.replaceState(null, "", "#trip/" + id + "/" + step);
     if (v === "plan" && id && !loc(id)) { history.replaceState(null, "", "#plan"); id = ""; }
@@ -1064,12 +1069,13 @@
     if (v === "sources") renderSources();
     updatePlanCount();
     window.scrollTo(0, 0);
-    const t = focusTarget(v);
+    const t = help ? $("#needTitle") : focusTarget(v);
+    if (help) requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
     if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1");
     t.focus({ preventScroll: true });
     const l = loc(state.current);
     document.title = ({
-      home: "Across WA – Community resources for families in pediatric care",
+      home: help ? "What do you need help with? – Across WA" : "Across WA – Community resources for families in pediatric care",
       resources: "Explore community resources – Across WA",
       start: "Plan a trip – Across WA",
       flow: l && ({ ride: "Ride", stay: "Places to stay", visit: "Visit help" }[step] + " – " + l.city + " – Across WA"),
