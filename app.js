@@ -146,7 +146,7 @@
         el("span", { class: "city", text: l.city }),
         el("span", { class: "place", text: l.name }),
         el("span", { class: "example" }, el("span", { class: "dot", "aria-hidden": "true" }), h.text),
-        el("span", { class: "go", "aria-hidden": "true" }, "Plan a trip →", n ? el("span", { class: "saved-tag", text: "✓ " + n + " saved" }) : null)
+        el("span", { class: "go" }, "Plan a trip ", el("span", { "aria-hidden": "true" }, "→"), n ? el("span", { class: "saved-tag" }, el("span", { "aria-hidden": "true" }, "✓ "), n + " saved") : null)
       ));
   }
 
