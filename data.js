@@ -723,8 +723,6 @@ for (const [id, extra] of Object.entries(RIDE_DETAILS)) {
 // ───────── Seattle step-by-step flow (checked 2026-12-10) ─────────
 // Links that open with Seattle Children's Hospital already filled in as the destination.
 const SEATTLE_FLOW = {
-  // King County Metro Trip Planner (official): opens with the hospital as the trip's End.
-  tripPlanner: "https://tripplanner.kingcounty.gov/#/app/tripplanning/itineraries////47.664233/-122.283425/4800%20SAND%20POINT%20WAY%20NE,%20Seattle///W05///////////ADR//false/B-X-K-F-L-C-T//",
   // Uber's web ride page: opens with "Seattle Childrens Hospital, 4800 NE Sand Point Way" as drop-off.
   uber: "https://m.uber.com/looking?drop%5B0%5D=" + encodeURIComponent(JSON.stringify({
     addressLine1: "Seattle Children's Hospital",
@@ -801,12 +799,14 @@ Object.assign(LOCATIONS.find((l) => l.id === "sacred-heart"), {
 
 // Uber drop-offs use the exact Uber place for each facility, so the price page opens with the right address.
 const uberLink = (place) => "https://m.uber.com/looking?drop%5B0%5D=" + encodeURIComponent(JSON.stringify(place));
-const KC_PLANNER = (lat, lon, label) => "https://tripplanner.kingcounty.gov/#/app/tripplanning/itineraries////" + lat + "/" + lon + "/" + encodeURIComponent(label) + "///W05///////////ADR//false/B-X-K-F-L-C-T//";
+// Transit directions open in Google Maps with the facility already filled in as the destination.
+// (Checked Dec 15, 2026: the King County Metro and Pierce Transit planner links opened with the destination blank.)
+const TRANSIT_TO = (place) => ({ href: "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(place) + "&travelmode=transit", name: "Google Maps transit directions" });
 
 const CITY_FLOW = {
   "seattle-childrens": {
     art: "images/seattle-side.svg",
-    planner: { href: SEATTLE_FLOW.tripPlanner, name: "King County Metro’s trip planner" },
+    planner: TRANSIT_TO("Seattle Children's Hospital, 4800 Sand Point Way NE, Seattle, WA 98105"),
     uber: SEATTLE_FLOW.uber,
     arrival: "sc-free-ride-seattle",
     near: ["metro-seattle"],
@@ -817,7 +817,7 @@ const CITY_FLOW = {
   },
   "mary-bridge": {
     art: "images/wa-side.svg",
-    planner: { href: "https://tripplanner.piercetransit.org/#/app/tripplanning/itineraries////47.259548/-122.454783/305%20S%20L%20ST,%20Tacoma///W05///////////ADR//false/B-X-K-F-L-C-T//", name: "Pierce Transit’s trip planner" },
+    planner: TRANSIT_TO("Mary Bridge Children's Hospital, 305 South L St., Tacoma, WA 98405"),
     uber: uberLink({ addressLine1: "Mary Bridge Children's Hospital", addressLine2: "305 South L St., Tacoma, WA 98405", latitude: 47.259548, longitude: -122.454783 }),
     near: ["t-line", "pierce-transit"],
     stays: [["mb-bedside", "images/thumb-center.svg"]],
@@ -826,7 +826,7 @@ const CITY_FLOW = {
   },
   "sacred-heart": {
     art: "images/wa-side.svg",
-    planner: { href: "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent("Sacred Heart Children's Hospital, 101 W 8th Ave, Spokane, WA 99204") + "&travelmode=transit", name: "Google Maps transit directions (the planner Spokane Transit’s website uses)" },
+    planner: { ...TRANSIT_TO("Sacred Heart Children's Hospital, 101 W 8th Ave, Spokane, WA 99204"), name: "Google Maps transit directions (the planner Spokane Transit’s website uses)" },
     uber: uberLink({ addressLine1: "Providence Sacred Heart Medical Center", addressLine2: "101 W 8th Ave, Spokane, WA", id: "704683b1-ff77-3667-bd22-cde3525bb86c", source: "SEARCH", latitude: 47.6481757, longitude: -117.412994, provider: "uber_places" }),
     near: ["sta-route-12"],
     stays: [["rmh-family-room-sacred-heart", "images/thumb-center.svg"], ["rmh-spokane", "images/thumb-rmh.svg"], ["madison-inn", "images/thumb-hotel.svg"]],
@@ -834,7 +834,7 @@ const CITY_FLOW = {
   },
   bellevue: {
     art: "images/wa-side.svg",
-    planner: { href: KC_PLANNER("47.62468", "-122.185669", "1500 116TH AVE NE, Bellevue/Beaux Arts/Clyde Hill/Hunts Point/Yarrow Point"), name: "King County Metro’s trip planner" },
+    planner: TRANSIT_TO("Seattle Children's Bellevue Clinic and Surgery Center, 1500 116th Ave. NE, Bellevue, WA 98004"),
     uber: uberLink({ addressLine1: "Seattle Childrens Bellevue Clinic and Surgery Center", addressLine2: "1500 116th Ave NE, Bellevue, WA", id: "fb67d6af-cff8-3b07-a182-66c7e5cfedcf", source: "SEARCH", latitude: 47.623982, longitude: -122.18473, provider: "uber_places" }),
     arrival: "sc-free-ride-bellevue",
     near: ["link-wilburton", "metro-bellevue"],
@@ -844,7 +844,7 @@ const CITY_FLOW = {
   },
   everett: {
     art: "images/wa-side.svg",
-    planner: { href: KC_PLANNER("48.000333", "-122.205099", "1815 13TH ST, Everett"), name: "the regional trip planner Everett Transit links to" },
+    planner: TRANSIT_TO("Seattle Children's North Clinic, 1815 13th St., Everett, WA 98201"),
     uber: uberLink({ addressLine1: "Seattle Children's North Clinic", addressLine2: "1815 13th St., Everett, WA 98201", latitude: 48.0017242, longitude: -122.2039833 }),
     near: ["everett-transit-19"],
     stays: [["courtyard-everett", "images/thumb-hotel.svg"], ["rmh-seattle-clinic", "images/thumb-rmh.svg"]],
