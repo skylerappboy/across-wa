@@ -6,7 +6,7 @@
   <title>Across WA – Community resources for families in pediatric care</title>
   <meta name="description" content="Discover trusted community resources across Washington, from transportation and lodging to financial assistance and family support, when your child needs medical care.">
   <link rel="preload" href="fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=2026-12-15c">
+  <link rel="stylesheet" href="styles.css?v=2026-12-15e">
 </head>
 <body data-view="home">
   <a class="skip" href="#main">Skip to main content</a>
@@ -27,7 +27,7 @@
       </nav>
       <a href="#plan" class="plan-link" id="planLink" data-nav="plan">
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3.5" width="14" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 7.5h14M6 1.8v3.4M12 1.8v3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span class="plan-word">My Trip Plan</span> <span class="count" id="planCount" hidden></span>
+        <span class="plan-word">My Trip Plan</span><span class="sr-only" id="planFor"></span> <span class="count" id="planCount" hidden></span><span class="sr-only" id="planSavedWord"></span>
       </a>
       <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="siteNav">
         <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path class="m-open" d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="m-close" d="M5 5l12 12M17 5 5 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -170,7 +170,7 @@
             </div>
           </form>
           <h2 class="sr-only" id="resultsTitle">Results</h2>
-          <div id="resResults" class="dir-grid" aria-labelledby="resultsTitle"></div>
+          <div id="resResults" class="dir-grid" role="region" aria-labelledby="resultsTitle"></div>
         </div>
         <p class="fine">Cost and eligibility filters use only what each official source states. Prices, routes and rules can change, so call to confirm before you go.</p>
       </section>
@@ -417,8 +417,8 @@
     </div>
   </footer>
 
-  <script src="data.js?v=2026-12-15c"></script>
-  <script src="directory-data.js?v=2026-12-15c"></script>
-  <script src="app.js?v=2026-12-15c"></script>
+  <script src="data.js?v=2026-12-15e"></script>
+  <script src="directory-data.js?v=2026-12-15e"></script>
+  <script src="app.js?v=2026-12-15e"></script>
 </body>
 </html>

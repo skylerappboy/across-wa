@@ -126,7 +126,9 @@
     c.textContent = n;
     const l = loc(state.current);
     $("#planLink").href = l ? "#plan/" + l.id : "#plan";
-    $("#planLink").setAttribute("aria-label", "My Trip Plan" + (l ? " for " + l.city : "") + (n ? ", " + n + " saved" : ""));
+    // Name = visible words plus screen-reader-only words, so voice control ("click My Trip Plan") still matches (WCAG 2.5.3).
+    $("#planFor").textContent = l ? " for " + l.city : "";
+    $("#planSavedWord").textContent = n ? " saved" : "";
   }
 
   // ---------- city cards ("Choose a city" strip) ----------
@@ -139,7 +141,6 @@
     const n = savedCount(l.id);
     const attrs = { type: "button", class: "city-card", "data-loc": l.id };
     if (clone) attrs.tabindex = "-1";
-    else attrs["aria-label"] = l.city + ": " + l.name + ". " + h.text + "." + (n ? " Your trip plan here has " + n + " saved." : "") + " Plan a trip.";
     return el("li", clone ? { "aria-hidden": "true", class: "clone" } : {},
       el("button", Object.assign(attrs, { onclick: () => openCity(l.id) }),
         el("span", { class: "city", text: l.city }),
@@ -251,7 +252,7 @@
     btn.setAttribute("aria-pressed", String(ferry.userPaused));
     btn.classList.toggle("is-paused", ferry.userPaused);
     btn.querySelector(".tlabel").textContent = ferry.userPaused ? "Play motion" : "Pause motion";
-    btn.setAttribute("aria-label", ferry.userPaused ? "Play the slow ferry image motion" : "Pause the slow ferry image motion");
+    btn.setAttribute("aria-label", ferry.userPaused ? "Play motion of the ferry image" : "Pause motion of the ferry image");
   }
   $("#ferryToggle").addEventListener("click", () => { ferry.userPaused = !ferry.userPaused; syncFerry(); });
   mqFerry.addEventListener("change", syncFerry);
@@ -444,7 +445,7 @@
   function saveToggle(id) {
     const r = res(id), saved = savedIds(FLOW_LOC).includes(id);
     return el("button", { type: "button", class: "save-btn" + (saved ? " saved" : ""), "aria-pressed": saved ? "true" : "false", "data-save": id,
-      "aria-label": (saved ? "Saved to my plan, not booked: " : "Save to my plan: ") + r.name,
+      "aria-label": saved ? "Saved · not booked: " + r.name : "Save " + r.name + " to my plan",
       onclick: () => {
         // Check the plan as it is now (not when the screen was drawn), so one tap can never undo another save.
         const city = loc(FLOW_LOC).city, on = !savedIds(FLOW_LOC).includes(id);
@@ -915,7 +916,7 @@
         details),
       el("div", { class: "dir-actions" },
         el("a", { class: "btn secondary small", href: site.href, target: "_blank", rel: "noopener", "aria-label": site.label + ": " + r.name + " (opens in a new tab)" }, el("span", { text: site.label }), icon("ext", 14)),
-        r.phone && !r.countyBased ? el("a", { class: "btn secondary small", href: telHref(r.phone), "aria-label": "Call " + r.name + ", " + r.phone }, icon("phone", 16), el("span", { class: "ph", text: r.phone === "211" ? "Dial 211" : r.phone })) : null,
+        r.phone && !r.countyBased ? el("a", { class: "btn secondary small", href: telHref(r.phone), "aria-label": r.phone === "211" ? "Dial 211 (" + r.name + ")" : "Call " + r.name + ", " + r.phone }, icon("phone", 16), el("span", { class: "ph", text: r.phone === "211" ? "Dial 211" : r.phone })) : null,
         dirSave(r.id)),
       el("p", { class: "dir-source" }, el("a", { href: r.link, target: "_blank", rel: "noopener", "aria-label": "Official source for " + r.name + " (opens in a new tab)" }, "Official source ↗"), " · Checked " + fmtDate(r.checked)));
   }
