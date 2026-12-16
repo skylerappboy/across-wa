@@ -467,7 +467,7 @@
       more ? el("details", { class: "more" }, el("summary", { text: more.label || "More details" }), more.body) : null);
   }
   const factList = (pairs) => el("dl", { class: "facts" }, pairs.filter((x) => x && x[1]).map(([t, d]) => el("div", {}, el("dt", { text: t }), el("dd", {}, d))));
-  const sourceLine = (r) => el("p", { class: "meta" }, el("a", { href: r.link, target: "_blank", rel: "noopener" }, "Official source ↗"), el("span", { text: " · Checked " + fmtDate(r.checked) }));
+  const sourceLine = (r) => el("p", { class: "meta source-meta" }, el("a", { href: r.link, target: "_blank", rel: "noopener" }, "Official source ↗"), el("span", { text: " · Checked " + fmtDate(r.checked) }));
 
   // The next action for a place to stay or a visit resource: apply/check rooms online, open a guide, or call.
   function primaryAction(r) {

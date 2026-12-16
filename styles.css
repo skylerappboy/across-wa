@@ -871,3 +871,16 @@ h2.row-name { font-size: 18px; }
 .empty-needs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
 .empty-needs a { display: inline-flex; min-height: 40px; align-items: center; padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 600; text-decoration: none; }
 .empty-needs a:hover { border-color: var(--hover-line); }
+
+/* Final fixes (Dec 15, 2026) */
+/* Keep the space between the arrow and the words in "← What do you need help with?" (flex layout dropped it) */
+.page-back { gap: 0.35em; }
+/* "Official source ↗ · Checked …" reads as one line instead of being pushed to opposite edges */
+.meta.source-meta { justify-content: flex-start; column-gap: 0.35em; }
+/* Printing: a category heading stays with its first card, and no card, plan row or resource is split across pages */
+@media print {
+  .saved-groups, .saved-group { display: block; }
+  .saved-group-title { break-after: avoid; page-break-after: avoid; margin: 14px 0 8px; }
+  .saved-item, .sum-row, .dir-card, .row-card { break-inside: avoid; page-break-inside: avoid; }
+  .saved-item + .saved-item { margin-top: 10px; }
+}
